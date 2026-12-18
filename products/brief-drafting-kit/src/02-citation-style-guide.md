@@ -34,10 +34,12 @@ Pakistani reports fall into two patterns.
 > PLD 2016 SC 808 (Supreme Court)
 >
 > PLD 2021 Islamabad 169 (Islamabad High Court)
+>
+> PLD 2014 Sindh 264 (High Court of Sindh)
 
 For judgments of the Federal Constitutional Court, use the court abbreviation printed by the reporter you are citing.
 
-Other PLD court abbreviations include *Lahore*, *Karachi* (High Court of Sindh), *Peshawar*, *Quetta* (Balochistan High Court) and *FSC* (Federal Shariat Court).
+Other PLD court abbreviations include *Lahore*, *Peshawar*, *Quetta* (Balochistan High Court) and *FSC* (Federal Shariat Court). Older volumes report the High Court of Sindh as *Karachi*: cite the abbreviation printed in the volume you are using.
 
 **In other reporters**, the court is not part of the citation. Add it in brackets so the reader knows the weight of the authority:
 
