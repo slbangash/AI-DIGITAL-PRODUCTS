@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Legal Drafting Resources</title>
+<link rel="stylesheet" href="styles.css">
+<script src="config.js"></script>
+</head>
+<body>
+<header class="wrap">
+  <h1 id="brand"></h1>
+  <p id="tagline" class="lede"></p>
+</header>
+
+<main class="wrap">
+  <section>
+    <h2>Resources</h2>
+    <div id="products" class="grid"></div>
+  </section>
+
+  <section id="how">
+    <h2>How to order</h2>
+    <ol>
+      <li>Choose a resource and press <strong>Order</strong>. A WhatsApp message opens with your order filled in.</li>
+      <li>Pay by one of the methods below and send a screenshot of the payment.</li>
+      <li>You receive the files by email or WhatsApp, usually within a few hours.</li>
+    </ol>
+    <ul id="payment" class="pay"></ul>
+  </section>
+
+  <section id="notice" class="notice">
+    <h2>Important notice</h2>
+    <p>These are educational and reference publications. They are not legal advice and do not create any lawyer–client relationship. Laws and case law change: check every template and reference against current law before relying on it. For advice on a particular matter, consult a lawyer of your choice.</p>
+    <p>Digital files are licensed for the buyer's own use. Resale or redistribution is not permitted.</p>
+  </section>
+</main>
+
+<footer class="wrap"><small>© <span id="year"></span> <span id="brand2"></span> · Contact: <a id="email"></a></small></footer>
+
+<script>
+const S = window.SHOP;
+const $ = id => document.getElementById(id);
+$("brand").textContent = S.brand; $("brand2").textContent = S.brand;
+$("tagline").textContent = S.tagline;
+$("year").textContent = new Date().getFullYear();
+$("email").textContent = S.email; $("email").href = "mailto:" + S.email;
+const pkr = n => "Rs " + n.toLocaleString("en-PK");
+for (const p of S.products) {
+  const el = document.createElement("article");
+  el.className = "card";
+  el.innerHTML = `<h3></h3><p class="meta"></p><p class="sum"></p><ul></ul>
+    <div class="buy"><span class="price"></span><a class="btn" target="_blank" rel="noopener">Order</a></div>`;
+  el.querySelector("h3").textContent = p.title;
+  el.querySelector(".meta").textContent = p.format;
+  el.querySelector(".sum").textContent = p.summary;
+  for (const i of p.includes) { const li = document.createElement("li"); li.textContent = i; el.querySelector("ul").append(li); }
+  el.querySelector(".price").textContent = pkr(p.price);
+  const msg = `Assalam o Alaikum, I would like to order: ${p.title} (${pkr(p.price)}). Please send payment details.`;
+  el.querySelector(".btn").href = `https://wa.me/${S.whatsapp}?text=${encodeURIComponent(msg)}`;
+  $("products").append(el);
+}
+for (const m of S.payment) {
+  const li = document.createElement("li");
+  li.innerHTML = "<strong></strong><span></span>";
+  li.querySelector("strong").textContent = m.method;
+  li.querySelector("span").textContent = m.details;
+  $("payment").append(li);
+}
+</script>
+</body>
+</html>
