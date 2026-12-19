@@ -1,0 +1,26 @@
+{% comment %}
+  How-to-pay instructions and the legal notice. Add to product pages in the theme editor.
+{% endcomment %}
+<div class="oan" id="oan-{{ section.id }}">
+  {% if section.settings.show_payment %}
+    <h3>{{ section.settings.pay_heading }}</h3>
+    <div class="oan__pay">{{ section.settings.pay_text }}</div>
+  {% endif %}
+  <h3>Important notice</h3>
+  <p>These are educational and reference publications. They are not legal advice and do not create any lawyer–client relationship. Laws and case law change: check every template and reference against current law before relying on it. For advice on a particular matter, consult a lawyer of your choice.</p>
+  <p>Digital files are licensed for the buyer's own use. Resale or redistribution is not permitted.</p>
+</div>
+<style>
+  #oan-{{ section.id }} { max-width: 760px; margin: 32px auto; padding: 0 20px; font-size: 14px; opacity: .9; }
+</style>
+{% schema %}
+{
+  "name": "Order info & notice",
+  "settings": [
+    { "type": "checkbox", "id": "show_payment", "label": "Show payment instructions", "default": true },
+    { "type": "text", "id": "pay_heading", "label": "Payment heading", "default": "How to pay" },
+    { "type": "richtext", "id": "pay_text", "label": "Payment instructions", "default": "<p>Pay by card, JazzCash, Easypaisa or bank transfer at checkout. Your files are emailed as soon as payment is confirmed.</p>" }
+  ],
+  "presets": [{ "name": "Order info & notice" }]
+}
+{% endschema %}
