@@ -1,0 +1,17 @@
+{
+  "name": "Legal Draft Checker",
+  "short_name": "Draft Checker",
+  "description": "Check written arguments, plaints, legal notices, affidavits and letters for Pakistani practice. Runs on your device; nothing is uploaded.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f5f1",
+  "theme_color": "#1f4e46",
+  "lang": "en-GB",
+  "categories": ["productivity", "business"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

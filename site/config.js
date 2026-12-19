@@ -18,6 +18,14 @@ window.SHOP = {
       includes: ["Written arguments template", "Citation style guide", "Pre-filing checklist", "Issue-by-issue drafting worksheet"]
     },
     {
+      id: "draft-checker",
+      title: "Legal Draft Checker (offline app)",
+      price: 2000,
+      format: "Single HTML file: opens in any browser, works offline",
+      summary: "Checks written arguments, plaints, legal notices, affidavits and letters before they go out: required contents (Order VII Rule 1 and Section 80 CPC, Section 8 Defamation Ordinance 2002), citation format, dates and a checklist for each document. Your files never leave your computer.",
+      includes: ["Six document types, detected automatically", "Citation format checks with suggested corrections", "Checklist for each document type", "Printable report"]
+    },
+    {
       id: "limitation-guide",
       title: "Limitation Periods Quick Reference",
       price: 1500,
