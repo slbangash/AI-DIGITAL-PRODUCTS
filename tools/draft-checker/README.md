@@ -21,6 +21,14 @@ The statutory wording of Order VII Rule 1, Order VI Rule 15 and Section 80 CPC, 
 
 It checks form only. It does not check whether the facts are true, whether an authority is correct or still good law, or whether a provision applies to the case.
 
+## Web app
+
+The same `index.html` runs as an installable web app when it is served from a website. It adds a manifest, icons and offline support (`manifest.webmanifest`, `sw.js`, `icons/`), and an **Install app** button. On iPhone it shows how to add it to the Home Screen. Opened as a downloaded file, it stays a plain page, so the file you sell still works on its own.
+
+**Hosting (free, GitHub Pages):** `.github/workflows/pages.yml` tests the checker and publishes the shop at the site root and this app at `/checker/` on every push to `main`. One-time setup: in the repository on GitHub, go to **Settings > Pages > Build and deployment > Source** and choose **GitHub Actions**. The address will be `https://slbangash.github.io/AI-DIGITAL-PRODUCTS/checker/` (or your own domain, set on the same page).
+
+To build the site locally: `scripts/build-site.sh` (output in `_site/`). When you change `index.html`, bump `VERSION` in `sw.js` so installed copies update.
+
 ## Selling it
 
 1. Set `BRAND` near the top of the script in `index.html`.

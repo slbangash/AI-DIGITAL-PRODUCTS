@@ -19,7 +19,7 @@ The three products listed are examples: replace them with the products you actua
 - Appendices A–D are generated from `products/brief-drafting-kit/src`, so the kit and the book stay in step.
 
 ## 3. Legal Draft Checker (`tools/draft-checker/`)
-An offline app (one HTML file) that checks written arguments, plaints, legal notices, affidavits and letters before they go out: required contents, citation format, dates and a checklist for each type. Documents never leave the buyer's computer. See `tools/draft-checker/README.md`.
+An offline app (one HTML file) that checks written arguments, plaints, legal notices, affidavits and letters before they go out: required contents, citation format, dates and a checklist for each type. Documents never leave the buyer's computer. It also runs as an installable web app: `.github/workflows/pages.yml` publishes the shop and the checker (at `/checker/`) to GitHub Pages. See `tools/draft-checker/README.md`.
 
 ## Before launch
 Read `docs/bar-council-check.md`.

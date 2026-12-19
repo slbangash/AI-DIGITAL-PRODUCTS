@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Legal Draft Checker</title>
+<meta name="theme-color" content="#1f4e46">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Draft Checker">
 <meta name="description" content="Check written arguments, plaints, legal notices, affidavits and letters for Pakistani practice. Runs entirely in your browser.">
 <style>
   :root {
@@ -92,7 +96,11 @@
 <body>
 <div class="wrap">
   <header>
-    <div class="brand" id="brand">YOUR BRAND</div>
+    <div class="row" style="margin:0 0 8px;justify-content:space-between">
+      <div class="brand" id="brand" style="margin:0">YOUR BRAND</div>
+      <button id="install" class="hidden no-print" style="font-size:14px;padding:6px 12px">Install app</button>
+    </div>
+    <p id="ios-hint" class="hidden no-print" style="font-size:13px;color:var(--muted);margin:0 0 8px">To install on iPhone: tap Share, then “Add to Home Screen”.</p>
     <h1>Legal Draft Checker</h1>
     <p>Checks written arguments, plaints, legal notices, affidavits and letters before they go out: required contents, citation format, dates and a checklist for each type of document.</p>
   </header>
@@ -1086,6 +1094,24 @@ $("download").addEventListener("click", () => {
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 });
+/* ---------- Web app: install, offline, remembered choice ---------- */
+(function webApp() {
+  try { const t = localStorage.getItem("ldc-type"); if (t && $("type").querySelector(`option[value="${t}"]`)) $("type").value = t; } catch (e) {}
+  $("type").addEventListener("change", () => { try { localStorage.setItem("ldc-type", $("type").value); } catch (e) {} });
+  if (!/^https?:$/.test(location.protocol)) return; // opened as a downloaded file: stay a plain page
+  const head = document.head;
+  const link = (rel, href, extra) => { const l = document.createElement("link"); l.rel = rel; l.href = href; Object.assign(l, extra || {}); head.appendChild(l); };
+  link("manifest", "manifest.webmanifest");
+  link("icon", "icons/favicon-32.png", { type: "image/png" });
+  link("apple-touch-icon", "icons/apple-touch-icon.png");
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  let deferred = null;
+  addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferred = e; $("install").classList.remove("hidden"); });
+  $("install").addEventListener("click", async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; $("install").classList.add("hidden"); });
+  addEventListener("appinstalled", () => $("install").classList.add("hidden"));
+  if (!standalone && /iphone|ipad|ipod/i.test(navigator.userAgent)) $("ios-hint").classList.remove("hidden");
+})();
 window.DraftChecker = { analyse, detectType, paragraphsFromText, readDocx };
 </script>
 </body>
