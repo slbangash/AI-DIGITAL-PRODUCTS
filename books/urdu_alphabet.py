@@ -34,9 +34,9 @@ LETTERS = [
     ("س", "Seen", "سین", "سیب", "apple", "starts"),
     ("ش", "Sheen", "شین", "شیر", "lion", "starts"),
     ("ص", "Suaad", "صاد", "صابن", "soap", "starts"),
-    ("ض", "Zuaad", "ضاد", "ضرب", "multiply", "starts"),
+    ("ض", "Zuaad", "ضاد", "ضعیف", "old person", "starts"),
     ("ط", "Toay", "طوئے", "طوطا", "parrot", "starts"),
-    ("ظ", "Zoay", "ظوئے", "ظرف", "vessel", "starts"),
+    ("ظ", "Zoay", "ظوئے", "ظروف", "dishes", "starts"),
     ("ع", "Ain", "عین", "عینک", "glasses", "starts"),
     ("غ", "Ghain", "غین", "غبارہ", "balloon", "starts"),
     ("ف", "Fay", "فے", "فاختہ", "dove", "starts"),
@@ -103,11 +103,14 @@ CSS = """
 .word .draw { flex: 1.2; border: 2px dashed #000; border-radius: 14px; padding: 8px; font-size: 12pt; color: #444; }
 .title h1 { font-size: 40pt; margin: 0 0 10px; } .title .u { font-family: Nastaliq; font-size: 40pt; line-height: 2; }
 .note { font-size: 12.5pt; line-height: 1.55; text-align: left; } .note h2 { font-size: 22pt; margin: 0 0 12px; }
-.chart { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; direction: rtl; margin-top: 12px; }
+.chart { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-top: 12px; }
 .chart div { border: 2px solid #000; border-radius: 10px; text-align: center; font-family: Nastaliq; font-size: 30pt; line-height: 1.9; }
 .cert { border: 8px double #000; border-radius: 24px; padding: 40px; }
 .cert h1 { font-size: 36pt; margin: 0; } .cert .line { border-bottom: 2px solid #000; width: 70%; margin: 40px auto 6px; }
 """
+
+
+DRAW = {"ذ": "Draw a food you love the taste of", "ظ": "Draw some dishes", "ض": "Draw an old person here"}
 
 
 def letter_page(L):
@@ -122,7 +125,7 @@ def letter_page(L):
     <div class="trace">{traces}</div>
     <div class="word">
       <div class="w"><div class="u">{esc(word)}</div><div class="e">{esc(meaning)} · {hint}</div></div>
-      <div class="draw">Draw a {esc(meaning)} here</div>
+      <div class="draw">{esc(DRAW.get(ch) or f"Draw a {meaning} here")}</div>
     </div>""")
 
 
@@ -130,7 +133,9 @@ def build():
     pages = [
         page(f'<div class="title" style="margin-top:2.2in"><h1>My First Urdu Alphabet</h1>'
              f'<div class="u">حروفِ تہجی</div><p style="font-size:18pt">Trace &amp; Colour · Ages 3–6</p></div>', "center nonum"),
-        blank(),
+        page(f'<div style="position:absolute;bottom:0;font-size:10pt;line-height:1.6">My First Urdu Alphabet<br>© {AUTHOR}. All rights reserved.<br>'
+             'No part of this book may be reproduced without written permission, except that parents and teachers may copy pages for use with their own children or class.<br>'
+             'First edition.</div>', "nonum"),
         page("""<div class="note"><h2>For parents and teachers</h2>
         <p>Each letter has its own page. Your child can:</p>
         <ul><li><b>Colour</b> the big letter. Talk about its name as they colour.</li>
@@ -143,7 +148,10 @@ def build():
     ]
     for L in LETTERS:
         pages += [letter_page(L), blank()]
-    chart = "".join(f"<div>{esc(L[0])}</div>" for L in LETTERS)
+    cells = [f"<div>{esc(L[0])}</div>" for L in LETTERS]
+    rows = [cells[i:i + 6] for i in range(0, len(cells), 6)]
+    rows[-1] = rows[-1] + ['<div style="visibility:hidden">.</div>'] * (6 - len(rows[-1]))
+    chart = "".join("".join(reversed(r)) for r in rows)  # right-to-left order, as Urdu is read
     pages += [page(f'<div class="note"><h2>The whole alphabet</h2><p>Colour each letter when you know it!</p></div><div class="chart">{chart}</div>'),
               blank(),
               page('<div class="cert center" style="height:100%"><h1>Well Done!</h1><p style="font-size:18pt">This certificate is awarded to</p>'
