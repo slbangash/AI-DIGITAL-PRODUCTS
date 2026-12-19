@@ -13,7 +13,9 @@ The three products listed are examples: replace them with the products you actua
 
 ## 2. Amazon KDP book (`kdp/`)
 - Write chapters as Markdown files in `kdp/book/` (`01-…md`, `02-…md`, …). Set title and author in `kdp/book/metadata.yaml`.
-- Run `kdp/build.sh` to produce `kdp/out/book.epub` (Kindle) and `kdp/out/book.docx` (paperback).
+- Run `kdp/build.sh` to produce `kdp/out/book.epub` (Kindle eBook).
+- Run `python3 kdp/print/build_print.py` to produce `kdp/out/paperback-interior.pdf`: the print-ready 6 x 9 in paperback interior (needs `pip install weasyprint`).
+- Appendices A–D are generated from `products/brief-drafting-kit/src`, so the kit and the book stay in step.
 
 ## Before launch
 Read `docs/bar-council-check.md`.

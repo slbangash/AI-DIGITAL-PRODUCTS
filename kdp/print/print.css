@@ -1,0 +1,50 @@
+/* KDP paperback interior: 6 x 9 in, no bleed, black and white.
+   KDP minimum margins for 24-150 pages: inside 0.375 in, outside 0.25 in. These are wider for comfort. */
+@page {
+  size: 6in 9in;
+  margin: 0.75in 0.6in 0.8in 0.6in;
+  @bottom-center { content: counter(page); font: 9pt "Liberation Serif"; }
+  @top-center { content: string(chapter); font: italic 8.5pt "Liberation Serif"; color: #444; }
+}
+@page :left  { margin-left: 0.6in;  margin-right: 0.8in; }
+@page :right { margin-left: 0.8in;  margin-right: 0.6in; }
+@page front { @bottom-center { content: none; } @top-center { content: none; } }
+@page chapter-start { @top-center { content: none; } }
+@page :blank { @bottom-center { content: none; } @top-center { content: none; } }
+
+html { font: 10.5pt/1.45 "Liberation Serif", serif; color: #000; hyphens: auto; }
+body { margin: 0; }
+p { margin: 0 0 0.55em; text-align: justify; orphans: 2; widows: 2; }
+
+/* Front matter */
+.titlepage, .copyright, .tocpage { page: front; break-after: right; }
+.titlepage { text-align: center; padding-top: 1.6in; }
+.titlepage h1 { font-size: 22pt; line-height: 1.2; margin: 0 0 .4em; string-set: none; break-before: auto; }
+.titlepage .subtitle { font-size: 12pt; font-style: italic; margin-bottom: 2.2in; }
+.titlepage .author { font-size: 13pt; letter-spacing: .05em; }
+.copyright { break-after: page; font-size: 8.5pt; padding-top: 4.8in; }
+.copyright p { text-align: left; }
+
+/* Table of contents */
+.tocpage h2 { font-size: 15pt; margin: 0 0 1em; }
+.tocpage ul { list-style: none; padding: 0; margin: 0; }
+.tocpage li { margin: .35em 0; padding-left: 0; }
+.tocpage a { display: block; }
+.tocpage a { color: #000; text-decoration: none; }
+.tocpage a::after { content: leader('.') target-counter(attr(href), page); }
+
+/* Chapters */
+section.level1 { break-before: right; page: chapter-start; }
+section.level1 > h1 { string-set: chapter content(text); font-size: 17pt; line-height: 1.2; margin: 1.1in 0 1em; }
+h2 { font-size: 12.5pt; margin: 1.2em 0 .45em; break-after: avoid; }
+h3 { font-size: 11pt; margin: 1em 0 .4em; break-after: avoid; }
+h4 { font-size: 10.5pt; font-style: italic; margin: .9em 0 .35em; break-after: avoid; }
+blockquote { margin: .6em 1.2em; font-size: 10pt; }
+ul, ol { padding-left: 1.3em; margin: 0 0 .6em; }
+li { margin-bottom: .2em; }
+table { width: 100%; border-collapse: collapse; font-size: 8.5pt; margin: .6em 0 1em; break-inside: auto; }
+th, td { border-bottom: .5pt solid #888; padding: 3pt 4pt; text-align: left; vertical-align: top; }
+th { border-bottom: 1pt solid #000; }
+tr { break-inside: avoid; }
+div[data-custom-style="Centered"] p { text-align: center; }
+a { color: #000; text-decoration: none; }
