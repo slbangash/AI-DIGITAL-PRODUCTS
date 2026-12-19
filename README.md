@@ -18,8 +18,8 @@ The three products listed are examples: replace them with the products you actua
 - Run `python3 kdp/cover/build_cover.py` to produce `kdp/out/paperback-cover.pdf` (full wrap with bleed) and `kdp/out/kindle-cover.jpg` (1600 x 2560). Update `PAGES` in the script if the page count changes.
 - Appendices A–D are generated from `products/brief-drafting-kit/src`, so the kit and the book stay in step.
 
-## 3. Brief Checker (`tools/brief-checker/`)
-An offline app (one HTML file) that checks written arguments before filing: citation format, structure, dates and the pre-filing checklist. Documents never leave the buyer's computer. See `tools/brief-checker/README.md`.
+## 3. Legal Draft Checker (`tools/draft-checker/`)
+An offline app (one HTML file) that checks written arguments, plaints, legal notices, affidavits and letters before they go out: required contents, citation format, dates and a checklist for each type. Documents never leave the buyer's computer. See `tools/draft-checker/README.md`.
 
 ## Before launch
 Read `docs/bar-council-check.md`.

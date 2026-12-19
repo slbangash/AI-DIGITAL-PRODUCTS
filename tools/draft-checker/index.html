@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Brief Checker</title>
-<meta name="description" content="Check written arguments for Pakistani courts: citation format, structure and the pre-filing checklist. Runs entirely in your browser.">
+<title>Legal Draft Checker</title>
+<meta name="description" content="Check written arguments, plaints, legal notices, affidavits and letters for Pakistani practice. Runs entirely in your browser.">
 <style>
   :root {
     --bg: #f6f5f1; --surface: #ffffff; --surface-2: #efede6; --text: #1d1c19; --muted: #5f5c54;
@@ -44,6 +44,8 @@
   button { font: inherit; font-size: 15px; padding: 9px 16px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); cursor: pointer; }
   button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
   button:focus-visible, .drop:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  select { font: inherit; font-size: 15px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+  .typerow label { font-weight: 600; margin-right: 8px; }
   .privacy { font-size: 13px; color: var(--muted); margin: 12px 0 0; }
   .hidden { display: none !important; }
   .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
@@ -91,21 +93,33 @@
 <div class="wrap">
   <header>
     <div class="brand" id="brand">YOUR BRAND</div>
-    <h1>Brief Checker</h1>
-    <p>Checks written arguments for Pakistani courts: citation format, structure, dates and the pre-filing checklist.</p>
+    <h1>Legal Draft Checker</h1>
+    <p>Checks written arguments, plaints, legal notices, affidavits and letters before they go out: required contents, citation format, dates and a checklist for each type of document.</p>
   </header>
 
   <section class="card no-print" id="input-card">
+    <div class="row typerow" style="margin:0 0 14px">
+      <label for="type">Document type</label>
+      <select id="type">
+        <option value="auto">Detect automatically</option>
+        <option value="brief">Written arguments</option>
+        <option value="plaint">Plaint (civil suit)</option>
+        <option value="notice">Legal notice</option>
+        <option value="affidavit">Affidavit</option>
+        <option value="letter">Letter</option>
+        <option value="general">Other document</option>
+      </select>
+    </div>
     <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose a Word file to check">
       <strong>Drop a Word file here (.docx)</strong>
       <span>or click to choose one. Plain text (.txt) also works.</span>
       <input type="file" id="file" accept=".docx,.txt,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" class="hidden">
     </div>
-    <div class="or">or paste the text of your brief</div>
-    <textarea id="paste" placeholder="Paste your written arguments here…" aria-label="Brief text"></textarea>
+    <div class="or">or paste the text of your document</div>
+    <textarea id="paste" placeholder="Paste your document here…" aria-label="Document text"></textarea>
     <div class="row">
-      <button class="primary" id="run">Check brief</button>
-      <button id="sample">Try a sample brief</button>
+      <button class="primary" id="run">Check document</button>
+      <button id="sample">Try a sample</button>
       <span id="status" role="status" style="color:var(--muted);font-size:14px"></span>
     </div>
     <p class="privacy">Your document is checked on this device. Nothing is uploaded, stored or sent anywhere.</p>
@@ -122,17 +136,20 @@
         </div>
       </div>
       <p class="verdict" id="verdict"></p>
+      <div class="row no-print" style="margin:0 0 14px"><label for="retype" style="font-size:14px;color:var(--muted)">Checked as</label>
+        <select id="retype"><option value="brief">Written arguments</option><option value="plaint">Plaint (civil suit)</option><option value="notice">Legal notice</option><option value="affidavit">Affidavit</option><option value="letter">Letter</option><option value="general">Other document</option></select>
+        <span style="font-size:13px;color:var(--muted)">Wrong type? Change it to check again.</span></div>
       <div class="summary" id="summary"></div>
     </div>
     <div class="card"><h2>Citations found</h2><div id="citations"></div></div>
     <div class="card"><h2>Findings</h2><div id="findings"></div></div>
-    <div class="card"><h2>Pre-filing checklist</h2>
+    <div class="card"><h2 id="cl-title">Checklist</h2>
       <p style="margin-top:0;color:var(--muted);font-size:14px">Items marked <span class="tag ok">Pass</span> or <span class="tag err">Fix</span> were checked automatically. The rest need your own check: tick them as you go.</p>
       <div id="checklist"></div>
     </div>
   </section>
 
-  <p class="notice">This tool checks form only: citation format, structure, dates and completeness against the Brief Drafting Kit. It does not check whether an authority is correctly reported, still good law or relevant, and it is not legal advice. Always check citations against the report itself and the rules of the court you are filing in.</p>
+  <p class="notice">This tool checks form only: required contents, citation format, structure and dates. It does not check whether the facts are true, whether an authority is correctly reported, still good law or relevant, or whether the law applies to your case, and it is not legal advice. Always check against the source documents and the rules of the court or forum concerned.</p>
 </div>
 
 <script>
@@ -247,13 +264,16 @@ function reporterOf(raw) {
 const PINPOINT = /\b(?:at\s+)?(?:paras?\.?|paragraphs?|p\.|pp\.|page|pages)\s*\d+/i;
 
 /* ---------- Analysis ---------- */
-function analyse(paras) {
+function analyse(paras, forcedType = "auto") {
   const findings = [];
   const add = (sev, cat, title, where, ctx, fix) => findings.push({ sev, cat, title, where, ctx, fix });
   const P = paras.map((p, i) => ({ ...p, i, text: p.text.replace(/\u00a0/g, " ") }));
   const full = P.map(p => p.text).join("\n");
   const nonEmpty = P.filter(p => p.text.trim());
   const where = (p) => p.source === "footnote" ? `Footnote text` : `Paragraph ${p.i + 1}`;
+  const type = forcedType === "auto" ? detectType(P) : forcedType;
+  const isBrief = type === "brief";
+  const addB = isBrief ? add : () => {};
 
   /* --- sections --- */
   const SECTION_DEFS = [
@@ -265,7 +285,7 @@ function analyse(paras) {
     { key: "authorities", label: "List of Authorities", re: /^(?:annex(?:ure)?\s*[:\-–]?\s*)?(?:list\s+of\s+authorities|authorities\s+relied|table\s+of\s+authorities)\b/i },
   ];
   const sec = {};
-  for (const p of P) {
+  if (isBrief) for (const p of P) {
     const t = p.text.trim();
     if (!t || t.length > 90 || p.inTable) continue;
     for (const d of SECTION_DEFS) if (!sec[d.key] && d.re.test(t)) { sec[d.key] = { start: p.i, label: d.label }; break; }
@@ -282,6 +302,7 @@ function analyse(paras) {
     let m; placeholderRe.lastIndex = 0;
     while ((m = placeholderRe.exec(p.text))) {
       const inner = m[0].replace(/^\[|\]$/g, "");
+      if (m[0].startsWith("_") && /\bNo\.?\s*$/i.test(p.text.slice(0, m.index))) continue; // case number left blank on a fresh filing
       if (m[0].startsWith("[") && (matchCourt(inner) || /^\d+$/.test(inner) || /^(sic|emphasis\s+(added|supplied)|supra)$/i.test(inner))) continue;
       ph.push({ p, m: m[0] });
     }
@@ -295,40 +316,40 @@ function analyse(paras) {
   const hasCaseNo = /\bNo\.?\s*[\w\-\/]*\s*(?:of|\/)\s*(?:19|20)\d{2}\b/i.test(top) || /\bNo\.\s*\[?_+/.test(top);
   const hasTitle = /\b(written\s+arguments|written\s+submissions|synopsis)\b/i.test(top);
   const C = { court: hasCourt, parties: hasVersus, caseNo: hasCaseNo };
-  if (!hasCourt) add("err", "Heading", "No court name found in the heading", "Top of document", "", "Start with the court and station, e.g. “IN THE LAHORE HIGH COURT, LAHORE”.");
-  if (!hasCaseNo) add("warn", "Heading", "No case type and number found in the heading", "Top of document", "", "Add the case type and number, e.g. “Writ Petition No. 1234 of 2026”, or leave a space for it on a fresh filing.");
-  if (!hasVersus) add("err", "Heading", "Parties not set out (no “Versus” found)", "Top of document", "", "Set out the parties with “Versus” between them, as in the memo of parties.");
-  if (!hasTitle) add("note", "Heading", "No title such as “Written Arguments on behalf of the Petitioner”", "Top of document", "", "Add a title naming the document and the party filing it.");
+  if (!hasCourt) addB("err", "Heading", "No court name found in the heading", "Top of document", "", "Start with the court and station, e.g. “IN THE LAHORE HIGH COURT, LAHORE”.");
+  if (!hasCaseNo) addB("warn", "Heading", "No case type and number found in the heading", "Top of document", "", "Add the case type and number, e.g. “Writ Petition No. 1234 of 2026”, or leave a space for it on a fresh filing.");
+  if (!hasVersus) addB("err", "Heading", "Parties not set out (no “Versus” found)", "Top of document", "", "Set out the parties with “Versus” between them, as in the memo of parties.");
+  if (!hasTitle) addB("note", "Heading", "No title such as “Written Arguments on behalf of the Petitioner”", "Top of document", "", "Add a title naming the document and the party filing it.");
   const party = {
     pet: /\bpetitioner/i.test(full), app: /\bappellant/i.test(full), pl: /\bplaintiff/i.test(full)
   };
   const designations = Object.values(party).filter(Boolean).length;
-  if (designations > 1) add("note", "Heading", "More than one party designation used (e.g. Petitioner and Appellant)", "Whole document", "", "Use one consistent designation for each side throughout.");
+  if (designations > 1) addB("note", "Heading", "More than one party designation used (e.g. Petitioner and Appellant)", "Whole document", "", "Use one consistent designation for each side throughout.");
 
   /* --- structure --- */
   for (const d of SECTION_DEFS) {
-    if (!sec[d.key]) add(d.key === "authorities" || d.key === "args" || d.key === "prayer" ? "err" : "warn", "Structure", `Missing section: ${d.label}`, "Whole document", "", `Add a “${d.label}” section, as in the written-arguments template.`);
+    if (!sec[d.key]) addB(d.key === "authorities" || d.key === "args" || d.key === "prayer" ? "err" : "warn", "Structure", `Missing section: ${d.label}`, "Whole document", "", `Add a “${d.label}” section, as in the written-arguments template.`);
   }
   const order = ["intro", "facts", "issues", "args", "prayer", "authorities"].filter(k => sec[k]).map(k => sec[k].start);
-  if (order.some((v, i) => i && v < order[i - 1])) add("warn", "Structure", "Sections are out of the usual order", "Whole document", "", "Use the order: Introduction, Brief Facts, Issues, Arguments, Conclusion and Prayer, List of Authorities.");
+  if (order.some((v, i) => i && v < order[i - 1])) addB("warn", "Structure", "Sections are out of the usual order", "Whole document", "", "Use the order: Introduction, Brief Facts, Issues, Arguments, Conclusion and Prayer, List of Authorities.");
 
   /* --- issues --- */
   const issueParas = sec.issues ? P.filter(p => inSec("issues", p.i) && p.text.trim()) : [];
   const issueQs = issueParas.filter(p => /\bwhether\b/i.test(p.text) || /^\s*\(?([ivx]+|\d+|[a-h])[.)]/i.test(p.text.trim()));
   const issues = issueQs.filter(p => !/following\s+(questions|issues)/i.test(p.text));
   const notQuestion = issues.filter(p => !/\?\s*$/.test(p.text.trim()));
-  if (sec.issues && !issues.length) add("err", "Issues", "No issues found under “Issues for Determination”", "Issues section", "", "State each issue as a question beginning “Whether …?”.");
-  for (const p of notQuestion) add("warn", "Issues", "Issue is not stated as a question", where(p), p.text.trim().slice(0, 160), "Phrase each issue as a question, e.g. “Whether … ?”");
+  if (sec.issues && !issues.length) addB("err", "Issues", "No issues found under “Issues for Determination”", "Issues section", "", "State each issue as a question beginning “Whether …?”.");
+  for (const p of notQuestion) addB("warn", "Issues", "Issue is not stated as a question", where(p), p.text.trim().slice(0, 160), "Phrase each issue as a question, e.g. “Whether … ?”");
   // each issue answered under its own heading
   let issueHeadings = [];
   if (sec.args) issueHeadings = P.filter(p => inSec("args", p.i) && p.text.trim().length < 220 && /^\s*(issue|question|ground)\s*(no\.?\s*)?\(?([ivx]+|\d+|[a-h])\)?/i.test(p.text.trim()));
-  if (issues.length && sec.args && issueHeadings.length < issues.length) add("warn", "Issues", `${issues.length} issue${issues.length > 1 ? "s" : ""} stated but only ${issueHeadings.length} answered under an “Issue (…)” heading`, "Arguments section", "", "Answer every issue under its own heading, e.g. “Issue (ii): Whether …?”.");
+  if (issues.length && sec.args && issueHeadings.length < issues.length) addB("warn", "Issues", `${issues.length} issue${issues.length > 1 ? "s" : ""} stated but only ${issueHeadings.length} answered under an “Issue (…)” heading`, "Arguments section", "", "Answer every issue under its own heading, e.g. “Issue (ii): Whether …?”.");
 
   /* --- facts: record references --- */
   const factParas = sec.facts ? P.filter(p => inSec("facts", p.i) && p.text.trim().length > 60 && !p.inTable) : [];
   const recRe = /\b(annex(?:ure)?[\s\-–]*[A-Z0-9]+|p\.\s*\d+|pp\.\s*\d+|page\s+\d+|record|exh(?:ibit)?\.?\s*[A-Z0-9]+|mark[\s\-–]*[A-Z])/i;
   const noRec = factParas.filter(p => !recRe.test(p.text));
-  if (noRec.length) add("warn", "Record", `${noRec.length} paragraph${noRec.length > 1 ? "s" : ""} of facts with no reference to the record`, noRec.slice(0, 8).map(where).join(", ") + (noRec.length > 8 ? " …" : ""), noRec[0].text.trim().slice(0, 140) + (noRec[0].text.length > 140 ? "…" : ""), "Give a page reference for every fact relied on, e.g. “(Annex-A, p. 12)”.");
+  if (noRec.length) addB("warn", "Record", `${noRec.length} paragraph${noRec.length > 1 ? "s" : ""} of facts with no reference to the record`, noRec.slice(0, 8).map(where).join(", ") + (noRec.length > 8 ? " …" : ""), noRec[0].text.trim().slice(0, 140) + (noRec[0].text.length > 140 ? "…" : ""), "Give a page reference for every fact relied on, e.g. “(Annex-A, p. 12)”.");
 
   /* --- annexures --- */
   const annexRe = /\bannex(?:ure)?[\s\-–]*([A-Z])\b/g;
@@ -339,7 +360,7 @@ function analyse(paras) {
     const last = letters[letters.length - 1].charCodeAt(0);
     const gaps = [];
     for (let c = 65; c < last; c++) if (!annexes.has(String.fromCharCode(c))) gaps.push(String.fromCharCode(c));
-    if (gaps.length) add("note", "Annexures", `Annexure${gaps.length > 1 ? "s" : ""} ${gaps.map(g => "Annex-" + g).join(", ")} never referred to`, "Whole document", "Referred to: " + letters.map(l => "Annex-" + l).join(", "), "Check every annexure is marked and referred to in the text, in order.");
+    if (gaps.length) addB("note", "Annexures", `Annexure${gaps.length > 1 ? "s" : ""} ${gaps.map(g => "Annex-" + g).join(", ")} never referred to`, "Whole document", "Referred to: " + letters.map(l => "Annex-" + l).join(", "), "Check every annexure is marked and referred to in the text, in order.");
   }
 
   /* --- citations --- */
@@ -412,7 +433,7 @@ function analyse(paras) {
     const cut = Math.max(before.lastIndexOf(")"), before.lastIndexOf(";"), sentEnd);
     if (cut >= 0) before = before.slice(cut + 1);
     if (!inAuthList) {
-      if (!PINPOINT.test(after)) { problems.push("No pinpoint: add the para or page relied on, e.g. “, at para 12”."); bump("warn"); }
+      if (!PINPOINT.test(after)) { problems.push("No pinpoint: add the para or page relied on, e.g. “, at para 12”."); bump(isBrief || type === "plaint" ? "warn" : "note"); }
       if (!/\bv(?:s|\.|ersus)?\.?\s/i.test(before) && !/\bv\.?\s/.test(before)) { problems.push("No case name before the citation: give the first-named party on each side."); bump("note"); }
     }
     c.problems = problems; c.sev = sev;
@@ -516,15 +537,16 @@ function analyse(paras) {
   const hasAdvocate = /\bAdvocate\b/i.test(tail) || /\bCounsel\b/i.test(tail);
   const hasEnrol = /\benrol(?:l)?ment\b|\bLicen[cs]e\s+No\b/i.test(full);
   const hasPlaceDate = /\b\d{2}\.\d{2}\.\d{4}\b/.test(tail);
-  if (!hasPrayer) add("err", "Prayer", "No prayer found", "Conclusion", "", "End with the specific relief sought: “It is respectfully prayed that this Honourable Court may be pleased to …”.");
-  if (!hasAdvocate) add("warn", "Signature", "No counsel signature block found", "End of document", "", "Sign off with counsel's name and designation, e.g. Advocate High Court.");
-  if (!hasEnrol) add("warn", "Signature", "No enrolment number found", "End of document", "", "Add counsel's enrolment number and contact details under the signature.");
+  if (!hasPrayer) addB("err", "Prayer", "No prayer found", "Conclusion", "", "End with the specific relief sought: “It is respectfully prayed that this Honourable Court may be pleased to …”.");
+  if (!hasAdvocate) addB("warn", "Signature", "No counsel signature block found", "End of document", "", "Sign off with counsel's name and designation, e.g. Advocate High Court.");
+  if (!hasEnrol) addB("warn", "Signature", "No enrolment number found", "End of document", "", "Add counsel's enrolment number and contact details under the signature.");
 
   /* --- checklist --- */
   const sevOf = (cat) => findings.filter(f => f.cat === cat);
   const st = (ok) => ok ? "pass" : "fix";
   const citeIssues = citeRows.filter(c => c.problems.some(x => /pinpoint/i.test(x)));
-  const checklist = [
+  const ctx = { P, full, nonEmpty, top: nonEmpty.slice(0, 25).map(p => p.text).join("\n"), tail: nonEmpty.slice(-25).map(p => p.text).join("\n"), add, where, badDates, citeRows, ph };
+  const checklist = !isBrief ? TYPE_CHECKS[type](ctx) : [
     { group: "1. Heading and parties", items: [
       ["Correct court name and station", hasCourt ? "pass" : "fix"],
       ["Correct case type and number (or space left for it on fresh filing)", hasCaseNo ? "pass" : "fix"],
@@ -570,23 +592,318 @@ function analyse(paras) {
 
   const rank = { err: 0, warn: 1, note: 2 };
   findings.sort((a, b) => rank[a.sev] - rank[b.sev]);
-  return { findings, citeRows, checklist, stats: { paras: nonEmpty.length, words: full.split(/\s+/).filter(Boolean).length, sections: Object.keys(sec).length } };
+  return { type, findings, citeRows, checklist, stats: { paras: nonEmpty.length, words: full.split(/\s+/).filter(Boolean).length, sections: Object.keys(sec).length } };
 }
+
+/* ---------- Document types ---------- */
+const TYPE_LABELS = { brief: "Written arguments", plaint: "Plaint (civil suit)", notice: "Legal notice", affidavit: "Affidavit", letter: "Letter", general: "Other document" };
+
+function detectType(P) {
+  const ne = P.filter(p => p.text.trim());
+  const head = ne.slice(0, 8).map(p => p.text).join("\n");
+  const top = ne.slice(0, 25).map(p => p.text).join("\n");
+  const all = ne.map(p => p.text).join("\n");
+  if (/\bAFFIDAVIT\b/i.test(head)) return "affidavit";
+  if (/\bWRITTEN\s+(ARGUMENTS|SUBMISSIONS)\b|\bSYNOPSIS\b/i.test(top)) return "brief";
+  if (/\bLEGAL\s+NOTICE\b/i.test(top) || (/^\s*NOTICE\b/im.test(head) && /\b(under\s+(the\s+)?instructions|on\s+behalf\s+of\s+(my|our)\s+client)/i.test(all))) return "notice";
+  if (/\bSUIT\s+FOR\b|\bPLAINT\b/i.test(top) || (/\bPlaintiffs?\b/.test(top) && /\bDefendants?\b/.test(top))) return "plaint";
+  if (/^\s*Dear\s+\S/im.test(all) || (/^\s*(Subject|Re)\s*[:\-]/im.test(top) && /\bYours\s+(faithfully|sincerely|truly)\b/i.test(all))) return "letter";
+  return "general";
+}
+
+const NUM_WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, twenty: 20, thirty: 30, sixty: 60, ninety: 90 };
+const numberOf = (w) => /^\d+$/.test(w) ? +w : (NUM_WORDS[w.toLowerCase()] || null);
+const RE_DATE_ANY = /\b\d{1,2}[.\/\-]\d{1,2}[.\/\-](?:19|20)?\d{2}\b|\b\d{1,2}(?:st|nd|rd|th)?\s+(?:of\s+)?(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?,?\s+(?:19|20)\d{2}\b/i;
+const RE_PARENTAGE = /\b(s\/o|d\/o|w\/o|son\s+of|daughter\s+of|wife\s+of|widow\s+of)\b/i;
+const RE_RESIDENCE = /\b(r\/o|resident\s+of|residing\s+at|address\s*:)/i;
+const RE_GOVT = /\b(Government\s+of|Federation\s+of\s+Pakistan|Province\s+of|Secretary\b|Collector\b|Deputy\s+Commissioner|public\s+officer|General\s+Manager[^.\n]{0,30}Railway)/i;
+const numberedParas = (P) => P.filter(p => /^\s*\(?\d{1,3}[.)]\s+\S/.test(p.text)).length;
+const status = (ok) => ok ? "pass" : "fix";
+
+const TYPE_CHECKS = {
+  /* Plaint: Order VII Rule 1, Order VII Rule 2, Order VI Rule 15 and Section 80, CPC */
+  plaint(c) {
+    const { full, top, add, P } = c;
+    const govt = RE_GOVT.test(top);
+    const court = /\bIN\s+THE\b[^\n]*\b(COURT|JUDGE)\b/i.test(top) || /\b(Civil\s+Judge|Senior\s+Civil\s+Judge|District\s+Judge|High\s+Court)\b/i.test(top);
+    const residences = (top.match(new RegExp(RE_RESIDENCE.source, "gi")) || []).length;
+    const parentage = RE_PARENTAGE.test(top) || /\b(Limited|Ltd\.?|Company|Government|Federation|Province|through)\b/i.test(top);
+    const minorMentioned = /\b(minor|unsound\s+mind)\b/i.test(full);
+    const coa = /cause\s+of\s+action/i.test(full);
+    const coaWhen = /cause\s+of\s+action[\s\S]{0,300}?\b(arose|accrued|first\s+arose)\b/i.test(full) && RE_DATE_ANY.test((full.match(/cause\s+of\s+action[\s\S]{0,400}/i) || [""])[0]);
+    const juris = /\bjurisdiction\b/i.test(full);
+    const relief = /\b(decree|prayed|prayer|relief)\b/i.test(full);
+    const valued = /\bvalu(ed|ation|e)\b[\s\S]{0,200}\bjurisdiction\b|\bjurisdiction\b[\s\S]{0,200}\bvalu(ed|ation|e)\b/i.test(full);
+    const fee = /\bcourt[\s-]*fees?\b/i.test(full);
+    const money = /\b(recovery\s+of|suit\s+for\s+recovery|sum\s+of|recover\s+(?:the\s+)?(?:sum|amount))\b/i.test(full);
+    const amount = /\b(Rs\.?|PKR|rupees)\s*[\d,]{3,}/i.test(full);
+    const numbered = numberedParas(P);
+    const vIdx = full.search(/\bverification\b|\bverified\b/i);
+    const vText = vIdx >= 0 ? full.slice(vIdx) : "";
+    const vRefs = /\bpara(?:graph)?s?\.?\s*(?:no[s]?\.?\s*)?\d+/i.test(vText);
+    const vKnow = /own\s+knowledge|personal\s+knowledge/i.test(vText);
+    const vInfo = /information|believed?/i.test(vText);
+    const vDate = RE_DATE_ANY.test(vText) || /\bthis\s+\d+(st|nd|rd|th)?\s+day\b/i.test(vText);
+    const vPlace = /\bat\s+[A-Z][a-z]+/.test(vText);
+    const s80 = /\b(section|s\.)\s*80\b|\bnotice\s+under\s+section\s+80\b/i.test(full);
+
+    const partiesOk = residences >= 2 || (residences >= 1 && govt);
+    if (!court) add("err", "Plaint", "Order VII Rule 1(a) CPC: name of the court not found", "Top of document", "", "Start with the court, e.g. “IN THE COURT OF THE SENIOR CIVIL JUDGE, LAHORE”.");
+    if (!partiesOk) add("err", "Plaint", "Order VII Rule 1(b)–(c) CPC: name, description and residence of each party not complete", "Parties", "", "Give each plaintiff's and defendant's name, description (e.g. son of …) and place of residence (resident of …).");
+    else if (!parentage) add("warn", "Plaint", "Party descriptions missing (e.g. son of / daughter of / wife of)", "Parties", "", "Describe each party, not only name and address.");
+    if (minorMentioned && !/\b(through\s+(his|her|their)?\s*(father|mother|guardian|next\s+friend))\b/i.test(full)) add("warn", "Plaint", "Order VII Rule 1(d) CPC: minor or person of unsound mind mentioned, but no guardian or next friend shown", "Parties", "", "State that the party is a minor or of unsound mind and sue or name them through the guardian or next friend.");
+    if (!coa) add("err", "Plaint", "Order VII Rule 1(e) CPC: no paragraph on the cause of action", "Whole document", "", "Add a paragraph stating the facts constituting the cause of action and when it arose.");
+    else if (!coaWhen) add("warn", "Plaint", "Order VII Rule 1(e) CPC: cause of action stated without saying when it arose", "Cause of action", "", "State the date on which the cause of action arose, e.g. “The cause of action arose on 05.03.2026 when …”.");
+    if (!juris) add("err", "Plaint", "Order VII Rule 1(f) CPC: no facts showing the court has jurisdiction", "Whole document", "", "Add a paragraph showing territorial and pecuniary jurisdiction.");
+    if (!relief) add("err", "Plaint", "Order VII Rule 1(g) CPC: relief claimed not stated", "Prayer", "", "End with a prayer stating the decree sought.");
+    if (!valued || !fee) add("err", "Plaint", "Order VII Rule 1(i) CPC: valuation for jurisdiction and court fee not stated", "Whole document", "", "State the value of the suit for the purposes of jurisdiction and of court fee, e.g. “The suit is valued at Rs. 2,500,000 for the purposes of jurisdiction and court fee, and the requisite court fee has been affixed.”");
+    if (money && !amount) add("warn", "Plaint", "Order VII Rule 2 CPC: money suit without the precise amount claimed", "Whole document", "", "State the precise amount claimed (Rs. …).");
+    if (numbered < 3) add("warn", "Plaint", "Paragraphs are not numbered", "Whole document", "", "Number the paragraphs: the verification must refer to them by number (Order VI Rule 15(2) CPC).");
+    if (vIdx < 0) add("err", "Verification", "Order VI Rule 15 CPC: no verification found", "End of document", "", "Add a verification at the foot, on oath or solemn affirmation, signed by the party.");
+    else {
+      if (!vRefs) add("warn", "Verification", "Order VI Rule 15(2) CPC: verification does not refer to paragraph numbers", "Verification", "", "Say which numbered paragraphs are verified on your own knowledge and which on information believed to be true.");
+      if (!(vKnow && vInfo)) add("note", "Verification", "Order VI Rule 15(2) CPC: verification does not separate own knowledge from information believed to be true", "Verification", "", "e.g. “paras 1 to 6 are true to my own knowledge and paras 7 to 9 are based on information received and believed to be true”.");
+      if (!vDate || !vPlace) add("warn", "Verification", "Order VI Rule 15(3) CPC: verification must state the date and place it was signed", "Verification", "", "e.g. “Verified on oath at Lahore on 18.12.2026.”");
+    }
+    if (govt && !s80) add("warn", "Section 80 CPC", "Suit against the Government or a public officer, but no statement that notice under Section 80 CPC was delivered", "Whole document", "", "Section 80(1) CPC requires the plaint to state that the notice was delivered. Without it, Section 80(2) applies: no costs if the claim is settled or conceded within two months of institution, and the Government gets at least three months for its written statement.");
+    return [
+      { group: "Order VII Rule 1 CPC: particulars", items: [
+        ["(a) Name of the court", status(court)],
+        ["(b) Plaintiff's name, description and place of residence", status(residences >= 1 && parentage)],
+        ["(c) Defendant's name, description and place of residence", status(partiesOk)],
+        ["(d) Minor or person of unsound mind: a statement to that effect", "manual"],
+        ["(e) Facts constituting the cause of action and when it arose", status(coa && coaWhen)],
+        ["(f) Facts showing the court has jurisdiction", status(juris)],
+        ["(g) Relief claimed", status(relief)],
+        ["(h) Any set-off allowed or part of the claim relinquished, with the amount", "manual"],
+        ["(i) Value of the subject matter for jurisdiction and court fee", status(valued && fee)],
+      ]},
+      { group: "Other requirements", items: [
+        ["Order VII Rule 2: precise amount claimed in a money suit", money ? status(amount) : "manual"],
+        ["Order VI Rule 15: verification on oath, by numbered paragraphs, signed, with date and place", status(vIdx >= 0 && vRefs && vDate && vPlace)],
+        ["Section 80: statement that notice was delivered (suits against the Government or a public officer)", govt ? status(s80) : "manual"],
+        ["Suit within limitation; if not, the ground of exemption is shown", "manual"],
+        ["Copies of the plaint for each defendant, documents relied on with a list, court fee affixed", "manual"],
+      ]},
+    ];
+  },
+
+  /* Legal notice: general practice, Section 80 CPC and Section 8 Defamation Ordinance 2002 */
+  notice(c) {
+    const { full, top, tail, add, P } = c;
+    const title = /\b(LEGAL\s+)?NOTICE\b/i.test(top);
+    const dated = RE_DATE_ANY.test(top) || /\bDated\b/i.test(top);
+    const mode = /\b(registered|A\.?\s?D\.?\b|acknowledg(e)?ment\s+due|courier|TCS|Leopards|UMS|by\s+hand|e-?mail|WhatsApp)\b/i.test(full);
+    const to = /^\s*To\b/im.test(top) || RE_RESIDENCE.test(top);
+    const client = /\b(on\s+behalf\s+of|under\s+(the\s+)?instructions|my\s+client|our\s+client)\b/i.test(full);
+    const numbered = numberedParas(P);
+    const demand = /\b(call\s+upon|hereby\s+(called|required|demanded|asked)|you\s+are\s+(hereby\s+)?(required|called|directed|asked|requested)|demand(ed)?\s+that|to\s+pay|to\s+vacate|to\s+cease|to\s+retract)\b/i.test(full);
+    const dl = full.match(/\bwithin\s+(\d+|[a-z]+)\s*(?:\((?:\d+|[a-z]+)\)\s*)?days?\b/i);
+    const days = dl ? numberOf(dl[1]) : null;
+    const consequence = /\b(legal\s+proceedings|legal\s+action|appropriate\s+(legal\s+)?(action|proceedings)|civil\s+and\s+criminal|file\s+a\s+suit|institute|at\s+your\s+(own\s+)?risk|costs\s+and\s+consequences)\b/i.test(full);
+    const signed = /\b(Advocate|Counsel|Attorney|for\s+and\s+on\s+behalf)\b/i.test(tail);
+    const copyKept = /\bcopy\b[^.\n]{0,60}\b(record|kept|retained|office|file)\b/i.test(full);
+    const govt = RE_GOVT.test(top);
+    const defam = /\bdefam/i.test(full);
+
+    if (!title) add("warn", "Notice", "No heading such as “LEGAL NOTICE”", "Top of document", "", "Head the document “LEGAL NOTICE” so its nature is clear on receipt.");
+    if (!dated) add("err", "Notice", "Notice is not dated", "Top of document", "", "Date the notice (dd.mm.yyyy): time for compliance runs from receipt.");
+    if (!mode) add("warn", "Notice", "Mode of delivery not stated", "Top of document", "", "State how it is sent, e.g. “Through Registered Post A.D. / Courier”, and keep the receipts as proof of delivery.");
+    if (!to) add("err", "Notice", "Addressee's name and address not found", "Top of document", "", "Address the notice to the recipient by name, with full postal address.");
+    if (!client) add("warn", "Notice", "The client on whose behalf the notice is sent is not identified", "Opening", "", "e.g. “Under instructions from and on behalf of my client, Mr. … son of …, resident of …”.");
+    if (numbered < 2) add("note", "Notice", "Facts are not set out in numbered paragraphs", "Body", "", "Number the paragraphs so the reply can answer them one by one.");
+    if (!demand) add("err", "Notice", "No clear demand found", "Body", "", "State exactly what the recipient must do, e.g. “You are hereby called upon to pay Rs. … ”.");
+    if (!dl) add("err", "Notice", "No time limit for compliance", "Body", "", "Give a specific period, e.g. “within 15 days of receipt of this notice”.");
+    if (!consequence) add("warn", "Notice", "Consequence of non-compliance not stated", "Body", "", "State what will follow, e.g. “my client shall initiate appropriate legal proceedings at your risk as to costs and consequences”.");
+    if (!signed) add("warn", "Notice", "No signature block for the sender or counsel", "End of document", "", "Sign off with name, designation (e.g. Advocate High Court), address and contact details.");
+    if (!copyKept) add("note", "Notice", "No note that a copy is kept for record", "End of document", "", "Add “Copy kept in office for record and further action.”");
+
+    if (govt) {
+      const toRight = /\b(Secretary|Collector|General\s+Manager)\b/i.test(top) || /\bpublic\s+officer\b/i.test(top);
+      const coa = /cause\s+of\s+action/i.test(full);
+      const residence = RE_RESIDENCE.test(full);
+      const relief = /\b(relief|claim|claims|compensation|damages|refund)\b/i.test(full);
+      const refers = /\b(section|s\.)\s*80\b/i.test(full);
+      if (!toRight) add("warn", "Section 80 CPC", "Notice to the Government not addressed to the officer named in Section 80(1) CPC", "Addressee", "", "Deliver it to a Secretary to the Federal or Provincial Government (or the Collector of the District for a Provincial Government), the General Manager for Railway matters, or the public officer concerned.");
+      if (!coa) add("warn", "Section 80 CPC", "Section 80(1) CPC: notice does not state the cause of action", "Body", "", "Set out the cause of action expressly.");
+      if (!residence) add("warn", "Section 80 CPC", "Section 80(1) CPC: client's name, description and place of residence not stated", "Opening", "", "Give the client's name, description and place of residence.");
+      if (!relief) add("warn", "Section 80 CPC", "Section 80(1) CPC: relief claimed not stated", "Body", "", "State the relief the client claims.");
+      if (!refers) add("note", "Section 80 CPC", "Notice does not say it is given under Section 80 CPC", "Heading", "", "Head it “Notice under Section 80 of the Code of Civil Procedure, 1908”.");
+      add("note", "Section 80 CPC", "Two months must pass after delivery before the suit is filed", "Timing", days ? `Compliance period given: ${days} day${days > 1 ? "s" : ""}` : "", "A suit may be instituted after two months from delivery (Section 80(1) CPC). Suing earlier means no costs if the claim is settled or conceded within two months (Section 80(2)).");
+    }
+    if (defam) {
+      const matter = /[“"'‘][^”"'’]{15,}[”"'’]|\b(statement|words|post|article|publication|published|video)\b/i.test(full);
+      const intention = /\b(intention|intend|intends)\b[^.]{0,80}\b(suit|action|proceed)/i.test(full) || /\b(file|bring|institute)\b[^.]{0,40}\b(suit|action)\b[^.]{0,60}\bdefamation/i.test(full);
+      const known = /\b(came|come)\s+to\s+(the\s+)?(notice|knowledge)\b/i.test(full);
+      if (days !== null && days < 14) add("err", "Defamation Ordinance 2002", `Section 8: notice gives ${days} day${days > 1 ? "s" : ""}; the law requires fourteen days' notice`, "Time limit", dl[0], "Give at least fourteen days' notice in writing of the intention to bring an action.");
+      if (!matter) add("err", "Defamation Ordinance 2002", "Section 8: the defamatory matter complained of is not specified", "Body", "", "Quote or describe exactly what was published, where and when.");
+      if (!intention) add("warn", "Defamation Ordinance 2002", "Section 8: notice does not state the intention to bring an action", "Body", "", "State that your client intends to bring an action for defamation if the demand is not met.");
+      if (!known) add("note", "Defamation Ordinance 2002", "Date the publication came to your client's notice is not stated", "Body", "", "Section 8 requires the notice within two months after the publication came to the plaintiff's notice or knowledge. Stating the date shows it was given in time.");
+    }
+    return [
+      { group: "Form", items: [
+        ["Headed “Legal Notice”", status(title)],
+        ["Dated", status(dated)],
+        ["Mode of delivery stated (Registered A.D., courier, by hand)", status(mode)],
+        ["Addressee's name and full address", status(to)],
+        ["Client identified (name, description, residence)", status(client)],
+        ["Signed by the sender or counsel, with contact details", status(signed)],
+      ]},
+      { group: "Content", items: [
+        ["Facts set out in numbered paragraphs", status(numbered >= 2)],
+        ["Clear demand", status(demand)],
+        ["Specific period for compliance", status(!!dl)],
+        ["Consequence of non-compliance", status(consequence)],
+        ["Facts, amounts and dates checked against the documents", "manual"],
+        ["Nothing in the notice the client cannot prove or would not want read out in court", "manual"],
+      ]},
+      ...(govt ? [{ group: "Section 80 CPC (Government or public officer)", items: [
+        ["Delivered to the Secretary, Collector, General Manager (Railways) or the public officer", "manual"],
+        ["States the cause of action, the client's name, description and residence, and the relief claimed", status(/cause\s+of\s+action/i.test(full) && RE_RESIDENCE.test(full))],
+        ["Suit not filed until two months after delivery", "manual"],
+      ]}] : []),
+      ...(defam ? [{ group: "Section 8 Defamation Ordinance 2002", items: [
+        ["Given within two months after the publication came to the client's notice", "manual"],
+        ["At least fourteen days' notice", days === null ? "fix" : status(days >= 14)],
+        ["Specifies the defamatory matter complained of", "manual"],
+      ]}] : []),
+      { group: "Sending", items: [
+        ["Proof of dispatch and delivery kept (receipts, tracking, A.D. card)", "manual"],
+        ["Copy kept for record", copyKept ? "pass" : "manual"],
+      ]},
+    ];
+  },
+
+  /* Affidavit: common Pakistani practice */
+  affidavit(c) {
+    const { full, top, tail, add, P } = c;
+    const title = /\bAFFIDAVIT\b/i.test(top);
+    const deponent = /\bI\b[^.\n]{0,120}\b(s\/o|d\/o|w\/o|son\s+of|daughter\s+of|wife\s+of|widow\s+of)\b/i.test(full);
+    const cnic = /\b\d{5}-\d{7}-\d\b/.test(full);
+    const cnicBare = full.match(/\b\d{13}\b/);
+    const residence = RE_RESIDENCE.test(full);
+    const oath = /\b(solemnly\s+(affirm|declare)|on\s+oath|state\s+on\s+oath|do\s+hereby\s+(affirm|declare))\b/i.test(full);
+    const numbered = numberedParas(P);
+    const vIdx = full.search(/\bverification\b|\bverified\b/i);
+    const vText = vIdx >= 0 ? full.slice(vIdx) : tail;
+    const tc = /true\s+and\s+correct\s+to\s+the\s+best\s+of\s+my\s+knowledge(\s+and\s+belief)?/i.test(full);
+    const concealed = /nothing\s+(has\s+been\s+)?(concealed|kept\s+back|hidden)/i.test(full);
+    const depSign = /\bDEPONENT\b/i.test(tail);
+    const vDate = RE_DATE_ANY.test(vText) || /\bthis\s+\d+(st|nd|rd|th)?\s+day\b/i.test(vText);
+    const vPlace = /\bat\s+[A-Z][a-z]+/.test(vText);
+    const attest = /\b(oath\s+commissioner|notary|attested|identified\s+by|magistrate)\b/i.test(full);
+    const thirdPerson = P.filter(p => /^\s*\d+[.)]\s/.test(p.text) && /\b(the\s+deponent|he|she)\s+(states|says|deposes)\b/i.test(p.text)).length;
+
+    if (!title) add("warn", "Affidavit", "No heading “AFFIDAVIT”", "Top of document", "", "Head the document “AFFIDAVIT”, with the case title above it if it is filed in a case.");
+    if (!deponent) add("err", "Affidavit", "Deponent's name and parentage not found", "Opening", "", "Begin: “I, [name] son/daughter/wife of [name], aged about …, resident of …, do hereby solemnly affirm and declare as under:”.");
+    if (!cnic) add(cnicBare ? "warn" : "err", "Affidavit", cnicBare ? "CNIC number not in the standard format" : "Deponent's CNIC number not stated", "Opening", cnicBare ? cnicBare[0] : "", cnicBare ? `Write it as ${cnicBare[0].slice(0, 5)}-${cnicBare[0].slice(5, 12)}-${cnicBare[0].slice(12)}.` : "Add the deponent's CNIC number (xxxxx-xxxxxxx-x).");
+    if (!residence) add("warn", "Affidavit", "Deponent's address not stated", "Opening", "", "Give the deponent's residential address.");
+    if (!oath) add("err", "Affidavit", "No words of oath or solemn affirmation", "Opening", "", "e.g. “do hereby solemnly affirm and declare on oath as under”.");
+    if (numbered < 1) add("warn", "Affidavit", "Statements are not in numbered paragraphs", "Body", "", "Put each fact in its own numbered paragraph.");
+    if (thirdPerson) add("note", "Affidavit", "Some paragraphs are in the third person", "Body", "", "Write an affidavit in the first person: “I state that …”.");
+    if (!tc) add("err", "Verification", "No statement that the contents are true and correct", "Verification", "", "e.g. “Verified on oath that the contents of this affidavit are true and correct to the best of my knowledge and belief …”.");
+    if (!concealed) add("warn", "Verification", "No statement that nothing has been concealed", "Verification", "", "Add “… and nothing has been concealed therefrom.”");
+    if (!vDate || !vPlace) add("warn", "Verification", "Verification does not state the place and date", "Verification", "", "e.g. “Verified on oath at Lahore on 18.12.2026.”");
+    if (!depSign) add("warn", "Affidavit", "No “DEPONENT” signature line", "End of document", "", "End with a signature line marked “DEPONENT”.");
+    if (!attest) add("note", "Affidavit", "No attestation by an Oath Commissioner or Notary Public", "End of document", "", "Have it sworn before an Oath Commissioner or Notary Public, who attests it.");
+    return [
+      { group: "Deponent", items: [
+        ["Name and parentage", status(deponent)],
+        ["CNIC number (xxxxx-xxxxxxx-x)", status(cnic)],
+        ["Address", status(residence)],
+        ["Words of oath or solemn affirmation", status(oath)],
+      ]},
+      { group: "Body", items: [
+        ["Numbered paragraphs, first person", status(numbered >= 1 && !thirdPerson)],
+        ["Each statement is within the deponent's own knowledge, or the source is given", "manual"],
+        ["Facts, dates and amounts match the main pleading or application", "manual"],
+      ]},
+      { group: "Verification and attestation", items: [
+        ["True and correct to the best of knowledge and belief", status(tc)],
+        ["Nothing concealed", status(concealed)],
+        ["Place and date of verification", status(vDate && vPlace)],
+        ["Signed by the deponent", status(depSign)],
+        ["Sworn before an Oath Commissioner or Notary Public, with stamp", attest ? "manual" : "fix"],
+        ["Deponent identified by CNIC or by counsel at the time of swearing", "manual"],
+      ]},
+    ];
+  },
+
+  /* Letter: professional correspondence */
+  letter(c) {
+    const { full, top, tail, add, P } = c;
+    const dated = RE_DATE_ANY.test(top);
+    const ref = /\b(Ref(?:erence)?\.?\s*(?:No\.?)?\s*[:\-]|Our\s+Ref|Your\s+Ref)/i.test(top);
+    const subject = /^\s*(Subject|Subj\.?|Re|RE)\s*[:\-]/m.test(full);
+    const sal = full.match(/^\s*Dear\s+([^\n,:]+)[,:]?\s*$/m);
+    const close = full.match(/^\s*Yours\s+(faithfully|sincerely|truly)\b/im);
+    const addressee = sal ? P.findIndex(p => /^\s*Dear\s/.test(p.text)) > 1 : false;
+    const encMentioned = /\b(enclosed|attached\s+herewith|annexed\s+herewith|please\s+find\s+attached|copy\s+of\s+[^.]{0,40}\s+is\s+attached)\b/i.test(full);
+    const encLine = /^\s*(Encl(?:osures?|s?\.)?|Attachments?)\b/im.test(full);
+    const settlement = /\b(offer\s+to\s+settle|settlement|compromise|without\s+admission)\b/i.test(full);
+    const wp = /without\s+prejudice/i.test(full);
+    const signed = close ? full.slice(full.search(/^\s*Yours\s+/im)).split("\n").filter(l => l.trim()).length >= 2 : /\b(Advocate|Manager|Director)\b/i.test(tail);
+    const generic = sal && /^(sir|madam|sir\s*\/\s*madam|sir\s+or\s+madam|sirs|all)$/i.test(sal[1].trim());
+
+    if (!dated) add("warn", "Letter", "Letter is not dated", "Top of document", "", "Date it in dd.mm.yyyy form.");
+    if (!ref) add("note", "Letter", "No reference number", "Top of document", "", "Add “Our Ref:” (and “Your Ref:” when replying) so correspondence can be traced.");
+    if (!addressee) add("warn", "Letter", "Addressee's name and address not found above the salutation", "Top of document", "", "Put the recipient's name, designation and address before “Dear …”.");
+    if (!subject) add("warn", "Letter", "No subject line", "Top of document", "", "Add a subject line, e.g. “Subject: Outstanding invoice no. 2231 dated 05.11.2026”.");
+    if (!sal) add("warn", "Letter", "No salutation", "Opening", "", "Open with “Dear Sir/Madam,” or “Dear Mr. …,”.");
+    if (!close) add("warn", "Letter", "No closing (Yours faithfully / Yours sincerely)", "End of document", "", "Close with “Yours faithfully” or “Yours sincerely”.");
+    if (sal && close) {
+      const want = generic ? "faithfully" : "sincerely";
+      if (close[1].toLowerCase() !== want && close[1].toLowerCase() !== "truly") add("note", "Letter", `“Dear ${sal[1].trim()}” is normally closed with “Yours ${want}”, not “Yours ${close[1].toLowerCase()}”`, "End of document", "", generic ? "Use “Yours faithfully” when the salutation does not name the person." : "Use “Yours sincerely” when the salutation names the person.");
+    }
+    if (!signed) add("warn", "Letter", "No name or designation under the closing", "End of document", "", "Sign with your name and designation.");
+    if (encMentioned && !encLine) add("note", "Letter", "Documents are enclosed but there is no “Encl.” line", "End of document", "", "List the enclosures under the signature (Encl.: 1. … 2. …).");
+    if (settlement && !wp) add("note", "Letter", "Letter discusses settlement but is not marked “Without prejudice”", "Heading", "", "If the letter makes or discusses a settlement offer you do not want used as an admission, head it “Without prejudice”.");
+    return [
+      { group: "Form", items: [
+        ["Dated", status(dated)],
+        ["Reference number", status(ref)],
+        ["Addressee's name, designation and address", status(addressee)],
+        ["Subject line", status(subject)],
+        ["Salutation and matching closing", status(sal && close)],
+        ["Signed with name and designation", status(signed)],
+      ]},
+      { group: "Content", items: [
+        ["Enclosures listed", encMentioned ? status(encLine) : "manual"],
+        ["Marked “Without prejudice” where it discusses settlement", settlement ? status(wp) : "manual"],
+        ["Names, amounts and dates checked", "manual"],
+        ["Tone suits the recipient; nothing that would harm the client if produced in court", "manual"],
+      ]},
+    ];
+  },
+
+  general(c) {
+    const { ph, badDates, citeRows } = c;
+    return [{ group: "General checks", items: [
+      ["No template placeholders left", status(!ph.length)],
+      ["Dates in dd.mm.yyyy", status(!badDates.length)],
+      ["Citations in the correct format", citeRows.length ? status(!citeRows.some(r => r.sev === "err" || r.sev === "warn")) : "manual"],
+      ["Names, amounts and dates checked against the source documents", "manual"],
+      ["Signed and dated", "manual"],
+    ]}];
+  },
+};
 
 /* ---------- Rendering ---------- */
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const ctxHtml = (s) => esc(s).replace(/&lt;&lt;(.*?)&gt;&gt;/, "<mark>$1</mark>");
 const SEV_LABEL = { err: "Must fix", warn: "Should fix", note: "Consider", ok: "OK" };
-let lastResult = null, lastName = "";
+let lastResult = null, lastName = "", lastParas = null;
 
 function render(res, name) {
   lastResult = res; lastName = name;
+  $("retype").value = res.type;
+  $("cl-title").textContent = res.type === "brief" ? "Pre-filing checklist" : TYPE_LABELS[res.type] + ": checklist";
   const n = (s) => res.findings.filter(f => f.sev === s).length;
   const autoItems = res.checklist.flatMap(g => g.items).filter(i => i[1] !== "manual");
   const passed = autoItems.filter(i => i[1] === "pass").length;
   $("verdict").innerHTML = n("err")
-    ? `<span class="tag err">Not ready</span> ${esc(name)}: fix the ${n("err")} item${n("err") > 1 ? "s" : ""} marked “Must fix” before filing.`
+    ? `<span class="tag err">Not ready</span> ${esc(name)}: fix the ${n("err")} item${n("err") > 1 ? "s" : ""} marked “Must fix” before it goes out.`
     : n("warn") ? `<span class="tag warn">Nearly ready</span> ${esc(name)}: no blocking problems, but ${n("warn")} item${n("warn") > 1 ? "s" : ""} should be fixed.`
     : `<span class="tag ok">Ready for your final check</span> ${esc(name)}: no format problems found. Complete the manual checklist items below.`;
   $("summary").innerHTML = [
@@ -617,7 +934,7 @@ function render(res, name) {
 
 function reportText(res, name) {
   const L = [];
-  L.push(`${BRAND} · Brief Checker report`, `Document: ${name}`, `Checked: ${new Date().toLocaleString("en-GB")}`, "");
+  L.push(`${BRAND} · Legal Draft Checker report`, `Document: ${name}`, `Checked as: ${TYPE_LABELS[res.type]}`, `Checked: ${new Date().toLocaleString("en-GB")}`, "");
   const n = (s) => res.findings.filter(f => f.sev === s).length;
   L.push(`Must fix: ${n("err")}   Should fix: ${n("warn")}   Consider: ${n("note")}   Citations found: ${res.citeRows.length}`, "");
   L.push("CITATIONS", "---------");
@@ -626,14 +943,15 @@ function reportText(res, name) {
   L.push("", "FINDINGS", "--------");
   for (const f of res.findings) L.push(`[${SEV_LABEL[f.sev]}] ${f.cat}: ${f.title}`, `    Where: ${f.where}`, ...(f.ctx ? [`    Text: ${f.ctx.replace(/<<|>>/g, "")}`] : []), ...(f.fix ? [`    Fix: ${f.fix}`] : []));
   if (!res.findings.length) L.push("No problems found.");
-  L.push("", "PRE-FILING CHECKLIST", "--------------------");
+  L.push("", "CHECKLIST", "---------");
   for (const g of res.checklist) { L.push(g.group); for (const [t, s] of g.items) L.push(`  [${s === "pass" ? "PASS" : s === "fix" ? "FIX " : "    "}] ${t}`); }
-  L.push("", "This report checks form only. It does not check whether an authority is correct, still good law or relevant, and it is not legal advice.");
+  L.push("", "This report checks form only. It does not check whether the facts are true or whether an authority is correct, still good law or relevant, and it is not legal advice.");
   return L.join("\n");
 }
 
 /* ---------- Sample brief (deliberately contains mistakes) ---------- */
-const SAMPLE = `IN THE LAHORE HIGH COURT, LAHORE
+const SAMPLES = {};
+SAMPLES.brief = `IN THE LAHORE HIGH COURT, LAHORE
 Writ Petition No. 4512 of 2026
 ABC Traders (Private) Limited, through its Chief Executive, 12-Mall Road, Lahore ...Petitioner
 Versus
@@ -668,10 +986,68 @@ Annex: List of Authorities
 1\tMustafa Impex, Karachi v. Government of Pakistan\tPLD 2016 SC 808\tpara 12\t(i)
 2\tArticle 10A, Constitution\t—\t—\t(i)`;
 
+SAMPLES.plaint = `IN THE COURT OF THE SENIOR CIVIL JUDGE, LAHORE
+Civil Suit No. ______ of 2026
+Muhammad Aslam son of Abdul Rashid, resident of House No. 14, Street 3, Model Town, Lahore ...Plaintiff
+Versus
+Province of Punjab through the Secretary, Communication and Works Department, Lahore ...Defendant
+SUIT FOR RECOVERY OF MONEY
+Respectfully Sheweth:
+1. The Plaintiff is a registered contractor and completed road works for the Defendant under a contract dated 10.01.2025.
+2. The Defendant has failed to pay the balance due under the final bill despite repeated requests.
+3. The cause of action arose when the Defendant refused payment.
+4. This Honourable Court has jurisdiction as the contract was executed and performed at Lahore.
+PRAYER
+It is therefore respectfully prayed that a decree for recovery of the outstanding amount with costs may kindly be passed in favour of the Plaintiff.
+Plaintiff
+Through Counsel, Advocate High Court
+VERIFICATION
+Verified that the contents of the above plaint are true and correct to the best of my knowledge and belief.
+Plaintiff`;
+
+SAMPLES.notice = `LEGAL NOTICE
+Dated: 10/12/2026
+To
+Mr. Kamran Butt, Chief Editor, City Voice (online), Office No. 5, Blue Area, Islamabad
+Subject: Defamatory article
+Under instructions from and on behalf of my client, Dr. Sana Malik daughter of Tariq Malik, resident of Sector F-7/2, Islamabad, I address you as under:
+1. On 01.12.2026 your website published an article titled "Fake doctor exposed" alleging that my client holds a forged medical degree.
+2. The allegation is false and has damaged my client's reputation among her patients and colleagues.
+3. You are hereby called upon to remove the article and publish an unconditional apology within 7 days of receipt of this notice.
+4. In case of failure, my client shall initiate appropriate legal proceedings against you at your risk as to costs and consequences.
+Ayesha Rahman
+Advocate High Court`;
+
+SAMPLES.affidavit = `AFFIDAVIT
+I, Farhan Ali son of Liaquat Ali, CNIC No. 3520212345671, resident of Gulberg III, Lahore, do hereby solemnly affirm and declare on oath as under:
+1. That I am the petitioner in the above titled petition and am well conversant with the facts of the case.
+2. That the contents of the accompanying petition have been drafted under my instructions.
+3. The deponent states that the order dated 5-1-2026 was received by him on 08.01.2026.
+VERIFICATION
+Verified on oath that the contents of this affidavit are true and correct to the best of my knowledge and belief.
+DEPONENT`;
+
+SAMPLES.letter = `Our Ref: RA/2026/118
+18.12.2026
+The Manager, Accounts
+Zenith Textiles (Private) Limited
+Plot 22, Sundar Industrial Estate, Lahore
+Subject: Outstanding invoices for November 2026
+Dear Sir,
+We write on behalf of our client, Crescent Logistics, regarding invoices nos. 2231 to 2236, which remain unpaid.
+Copies of the invoices are attached herewith for your reference.
+Our client is willing to accept a settlement of Rs. 1,800,000 if paid in full by 31.12.2026.
+Yours sincerely,
+Rahman & Associates`;
+
 /* ---------- Wiring ---------- */
-function runText(text, name) {
+function check(paras, name, type) {
+  lastParas = paras;
+  render(analyse(paras, type || $("type").value), name);
+}
+function runText(text, name, type) {
   if (!text.trim()) { $("status").textContent = "Add a file or paste some text first."; return; }
-  render(analyse(paragraphsFromText(text)), name);
+  check(paragraphsFromText(text), name, type);
 }
 async function runFile(file) {
   $("status").textContent = "Reading " + file.name + "…";
@@ -682,7 +1058,7 @@ async function runFile(file) {
     else throw new Error("Please use a Word .docx file (or .txt). For an old .doc or a PDF, open it in Word and save it as .docx first.");
     if (!paras.some(p => p.text.trim())) throw new Error("No text found in this file.");
     $("status").textContent = "";
-    render(analyse(paras), file.name);
+    check(paras, file.name);
   } catch (e) { $("status").textContent = e.message; }
 }
 const drop = $("drop"), fileIn = $("file");
@@ -693,7 +1069,12 @@ fileIn.addEventListener("change", () => fileIn.files[0] && runFile(fileIn.files[
 ["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
 drop.addEventListener("drop", (e) => { const f = e.dataTransfer.files[0]; if (f) runFile(f); });
 $("run").addEventListener("click", () => runText($("paste").value, "Pasted text"));
-$("sample").addEventListener("click", () => { $("paste").value = SAMPLE; runText(SAMPLE, "Sample brief"); });
+$("sample").addEventListener("click", () => {
+  const t = $("type").value === "auto" || !SAMPLES[$("type").value] ? "brief" : $("type").value;
+  $("paste").value = SAMPLES[t];
+  runText(SAMPLES[t], "Sample " + TYPE_LABELS[t].toLowerCase(), t);
+});
+$("retype").addEventListener("change", () => { if (lastParas) render(analyse(lastParas, $("retype").value), lastName); });
 $("again").addEventListener("click", () => { $("report").classList.add("hidden"); $("input-card").classList.remove("hidden"); fileIn.value = ""; $("status").textContent = ""; });
 $("print").addEventListener("click", () => window.print());
 $("download").addEventListener("click", () => {
@@ -701,11 +1082,11 @@ $("download").addEventListener("click", () => {
   const blob = new Blob([reportText(lastResult, lastName)], { type: "text/plain" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = "brief-check-" + lastName.replace(/\.[^.]+$/, "").replace(/[^\w\-]+/g, "-").slice(0, 40) + ".txt";
+  a.download = "draft-check-" + lastName.replace(/\.[^.]+$/, "").replace(/[^\w\-]+/g, "-").slice(0, 40) + ".txt";
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 });
-window.BriefChecker = { analyse, paragraphsFromText, readDocx };
+window.DraftChecker = { analyse, detectType, paragraphsFromText, readDocx };
 </script>
 </body>
 </html>
