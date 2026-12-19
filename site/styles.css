@@ -1,0 +1,23 @@
+:root { --ink:#1d2430; --muted:#5b6575; --line:#e3e6eb; --accent:#1f5f4a; --bg:#fbfaf7; }
+* { box-sizing: border-box; }
+body { margin:0; font:16px/1.6 Georgia, "Times New Roman", serif; color:var(--ink); background:var(--bg); }
+.wrap { max-width: 960px; margin: 0 auto; padding: 0 20px; }
+header { padding: 48px 20px 16px; }
+h1 { font-size: 2rem; margin: 0 0 4px; }
+h2 { font-size: 1.3rem; margin: 40px 0 16px; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+.lede { color: var(--muted); margin: 0; font-size: 1.1rem; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 16px; }
+.card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:18px; display:flex; flex-direction:column; }
+.card h3 { margin:0 0 2px; font-size:1.1rem; }
+.meta { margin:0 0 8px; color:var(--muted); font:13px/1.4 system-ui, sans-serif; }
+.sum { margin:0 0 8px; }
+.card ul { margin:0 0 16px; padding-left:18px; color:var(--muted); font-size:.95rem; }
+.buy { margin-top:auto; display:flex; align-items:center; justify-content:space-between; }
+.price { font-weight:bold; font-size:1.1rem; }
+.btn { background:var(--accent); color:#fff; text-decoration:none; padding:8px 16px; border-radius:6px; font:15px system-ui, sans-serif; }
+.btn:hover { opacity:.9; }
+.pay { list-style:none; padding:0; display:grid; gap:8px; }
+.pay li { background:#fff; border:1px solid var(--line); border-radius:6px; padding:10px 14px; display:flex; flex-direction:column; }
+.pay span { color:var(--muted); font:14px system-ui, sans-serif; }
+.notice { font-size:.95rem; color:var(--muted); }
+footer { padding: 32px 20px 48px; color: var(--muted); }

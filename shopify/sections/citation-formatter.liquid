@@ -1,0 +1,88 @@
+{% comment %}
+  Pakistani Case Citation Formatter: a free tool section for the store.
+  Add it to any page in the theme editor: Online Store > Themes > Customize > Add section.
+{% endcomment %}
+<div class="pcf" id="pcf-{{ section.id }}">
+  <h2 class="pcf__title">{{ section.settings.heading }}</h2>
+  <p class="pcf__intro">{{ section.settings.intro }}</p>
+  <div class="pcf__grid">
+    <label>Case name <input data-f="name" placeholder="Mustafa Impex v. Government of Pakistan"></label>
+    <label>Reporter
+      <select data-f="rep">
+        <option>PLD</option><option>SCMR</option><option>CLC</option><option>YLR</option>
+        <option>MLD</option><option>PCr.LJ</option>
+      </select>
+    </label>
+    <label>Year <input data-f="year" inputmode="numeric" placeholder="2016"></label>
+    <label>Page <input data-f="page" inputmode="numeric" placeholder="808"></label>
+    <label>Court
+      <select data-f="court">
+        <option value="SC">Supreme Court</option>
+        <option value="Lahore">Lahore High Court</option>
+        <option value="Sindh">High Court of Sindh</option>
+        <option value="Peshawar">Peshawar High Court</option>
+        <option value="Quetta">Balochistan High Court</option>
+        <option value="Islamabad">Islamabad High Court</option>
+        <option value="FSC">Federal Shariat Court</option>
+      </select>
+    </label>
+    <label>Pinpoint <input data-f="pin" placeholder="para 12"></label>
+  </div>
+  <div class="pcf__out" aria-live="polite"><span data-out>—</span>
+    <button type="button" data-copy>Copy</button></div>
+  <p class="pcf__note">{{ section.settings.note }}</p>
+</div>
+
+<style>
+  #pcf-{{ section.id }} { max-width: 760px; margin: 40px auto; padding: 0 20px; }
+  #pcf-{{ section.id }} .pcf__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin: 16px 0; }
+  #pcf-{{ section.id }} label { display: flex; flex-direction: column; font-size: 14px; gap: 4px; }
+  #pcf-{{ section.id }} input, #pcf-{{ section.id }} select { padding: 8px; font-size: 15px; border: 1px solid #ccc; border-radius: 4px; }
+  #pcf-{{ section.id }} .pcf__out { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px; border: 1px solid #ccc; border-radius: 6px; font-size: 17px; }
+  #pcf-{{ section.id }} .pcf__out button { padding: 8px 14px; cursor: pointer; }
+  #pcf-{{ section.id }} .pcf__note { font-size: 13px; opacity: .75; }
+</style>
+
+<script>
+(function () {
+  var root = document.getElementById('pcf-{{ section.id }}');
+  if (!root) return;
+  var f = function (k) { return root.querySelector('[data-f="' + k + '"]'); };
+  var out = root.querySelector('[data-out]');
+  var courtLabel = { SC: '', Lahore: 'Lahore', Sindh: 'Sindh', Peshawar: 'Peshawar', Quetta: 'Quetta', Islamabad: 'Islamabad', FSC: 'FSC' };
+  function render() {
+    var name = f('name').value.trim(), rep = f('rep').value, year = f('year').value.trim(),
+        page = f('page').value.trim(), court = f('court').value, pin = f('pin').value.trim();
+    if (!year || !page) { out.textContent = '—'; out.dataset.plain = ''; return; }
+    var cite;
+    if (rep === 'PLD') cite = 'PLD ' + year + ' ' + court + ' ' + page;
+    else {
+      cite = year + ' ' + rep + ' ' + page;
+      if (rep !== 'SCMR' && court !== 'SC') cite += ' [' + courtLabel[court] + ']';
+    }
+    var text = (name ? name + ' (' + cite + ')' : cite) + (pin ? ', at ' + pin : '');
+    out.textContent = '';
+    if (name) { var i = document.createElement('i'); i.textContent = name; out.append(i, ' (' + cite + ')' + (pin ? ', at ' + pin : '')); }
+    else out.textContent = text;
+    out.dataset.plain = text;
+  }
+  root.addEventListener('input', render);
+  root.addEventListener('change', render);
+  root.querySelector('[data-copy]').addEventListener('click', function () {
+    if (out.dataset.plain && navigator.clipboard) navigator.clipboard.writeText(out.dataset.plain);
+  });
+  render();
+})();
+</script>
+
+{% schema %}
+{
+  "name": "Citation formatter",
+  "settings": [
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Free tool: Pakistani case citation formatter" },
+    { "type": "textarea", "id": "intro", "label": "Introduction", "default": "Enter the details of a reported judgment to get a correctly formatted citation for your brief." },
+    { "type": "textarea", "id": "note", "label": "Note", "default": "Formats follow common Pakistani practice. Always check the citation against the report itself." }
+  ],
+  "presets": [{ "name": "Citation formatter" }]
+}
+{% endschema %}
