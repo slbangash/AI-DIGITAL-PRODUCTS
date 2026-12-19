@@ -18,6 +18,14 @@ window.SHOP = {
       includes: ["Written arguments template", "Citation style guide", "Pre-filing checklist", "Issue-by-issue drafting worksheet"]
     },
     {
+      id: "brief-checker",
+      title: "Brief Checker (offline app)",
+      price: 2000,
+      format: "Single HTML file: opens in any browser, works offline",
+      summary: "Checks your written arguments before filing: citation format (PLD, SCMR, CLC, YLR, MLD, PCr.LJ), structure, dates and the pre-filing checklist. Your files never leave your computer.",
+      includes: ["Citation format checks with suggested corrections", "Structure check against the written-arguments template", "Automatic pre-filing checklist", "Printable report"]
+    },
+    {
       id: "limitation-guide",
       title: "Limitation Periods Quick Reference",
       price: 1500,

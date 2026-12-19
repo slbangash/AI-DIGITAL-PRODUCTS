@@ -1,0 +1,711 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brief Checker</title>
+<meta name="description" content="Check written arguments for Pakistani courts: citation format, structure and the pre-filing checklist. Runs entirely in your browser.">
+<style>
+  :root {
+    --bg: #f6f5f1; --surface: #ffffff; --surface-2: #efede6; --text: #1d1c19; --muted: #5f5c54;
+    --border: #d9d5ca; --accent: #1f4e46; --accent-ink: #ffffff;
+    --err: #a3261b; --err-bg: #fbe9e6; --warn: #8a5a00; --warn-bg: #fdf3dc; --ok: #22663a; --ok-bg: #e6f3ea;
+    --note: #3a4f7a; --note-bg: #e9eef8; --mark: #fff1a8;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #151513; --surface: #1e1d1a; --surface-2: #272622; --text: #ecebe6; --muted: #a8a59b;
+      --border: #3a3832; --accent: #6fb3a5; --accent-ink: #0f1a18;
+      --err: #f08a7e; --err-bg: #3a1f1b; --warn: #e6b85c; --warn-bg: #352a14; --ok: #7cc98f; --ok-bg: #1b3022;
+      --note: #9db3e0; --note-bg: #1f2638; --mark: #5a4d12;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #151513; --surface: #1e1d1a; --surface-2: #272622; --text: #ecebe6; --muted: #a8a59b;
+    --border: #3a3832; --accent: #6fb3a5; --accent-ink: #0f1a18;
+    --err: #f08a7e; --err-bg: #3a1f1b; --warn: #e6b85c; --warn-bg: #352a14; --ok: #7cc98f; --ok-bg: #1b3022;
+    --note: #9db3e0; --note-bg: #1f2638; --mark: #5a4d12;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--text); font: 16px/1.55 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 28px 16px 64px; }
+  header h1 { font: 600 30px/1.2 Georgia, "Times New Roman", serif; margin: 0 0 6px; }
+  header p { margin: 0; color: var(--muted); }
+  .brand { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); font-weight: 600; margin-bottom: 8px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px; margin-top: 20px; }
+  .drop { border: 2px dashed var(--border); border-radius: 10px; padding: 26px 16px; text-align: center; cursor: pointer; transition: border-color .15s, background .15s; }
+  .drop.over, .drop:hover { border-color: var(--accent); background: var(--surface-2); }
+  .drop strong { display: block; font-size: 17px; margin-bottom: 4px; }
+  .drop span { color: var(--muted); font-size: 14px; }
+  .or { text-align: center; color: var(--muted); font-size: 13px; margin: 14px 0; }
+  textarea { width: 100%; min-height: 140px; padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); font: 14px/1.5 ui-monospace, Consolas, monospace; resize: vertical; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; align-items: center; }
+  button { font: inherit; font-size: 15px; padding: 9px 16px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  button:focus-visible, .drop:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .privacy { font-size: 13px; color: var(--muted); margin: 12px 0 0; }
+  .hidden { display: none !important; }
+  .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+  .tile { border-radius: 10px; padding: 14px; border: 1px solid var(--border); background: var(--surface); }
+  .tile b { display: block; font-size: 28px; line-height: 1.1; }
+  .tile small { color: var(--muted); }
+  .tile.err b { color: var(--err); } .tile.warn b { color: var(--warn); } .tile.note b { color: var(--note); } .tile.ok b { color: var(--ok); }
+  h2 { font: 600 21px/1.3 Georgia, "Times New Roman", serif; margin: 0 0 12px; }
+  h3 { font-size: 16px; margin: 18px 0 8px; }
+  .verdict { font-size: 17px; margin: 0 0 14px; }
+  .finding { border-left: 4px solid var(--border); background: var(--surface-2); border-radius: 0 8px 8px 0; padding: 10px 12px; margin: 8px 0; }
+  .finding.err { border-color: var(--err); background: var(--err-bg); }
+  .finding.warn { border-color: var(--warn); background: var(--warn-bg); }
+  .finding.note { border-color: var(--note); background: var(--note-bg); }
+  .finding .t { font-weight: 600; }
+  .finding .where { font-size: 13px; color: var(--muted); }
+  .finding .ctx { font: 13px/1.5 ui-monospace, Consolas, monospace; margin-top: 6px; word-break: break-word; }
+  .finding .fix { margin-top: 6px; font-size: 14px; }
+  mark { background: var(--mark); color: inherit; padding: 0 2px; border-radius: 3px; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; padding: 1px 7px; border-radius: 99px; margin-right: 6px; vertical-align: 1px; }
+  .tag.err { background: var(--err); color: var(--surface); } .tag.warn { background: var(--warn); color: var(--surface); }
+  .tag.note { background: var(--note); color: var(--surface); } .tag.ok { background: var(--ok); color: var(--surface); }
+  .tbl-wrap { overflow-x: auto; }
+  .tbl-wrap table { min-width: 620px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { font-size: 13px; color: var(--muted); font-weight: 600; }
+  td code { font: 13px ui-monospace, Consolas, monospace; }
+  .check { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; border-bottom: 1px solid var(--border); }
+  .check:last-child { border-bottom: 0; }
+  .check input { margin-top: 5px; width: 17px; height: 17px; accent-color: var(--accent); flex: none; }
+  .check .st { flex: none; width: 92px; }
+  .notice { font-size: 13px; color: var(--muted); border-top: 1px solid var(--border); margin-top: 28px; padding-top: 14px; }
+  .empty { color: var(--muted); font-style: italic; }
+  @media (max-width: 560px) { .check .st { width: 74px; } header h1 { font-size: 25px; } }
+  @media print {
+    .no-print { display: none !important; }
+    body { background: #fff; color: #000; }
+    .card { border: 0; padding: 0; }
+    .finding { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand" id="brand">YOUR BRAND</div>
+    <h1>Brief Checker</h1>
+    <p>Checks written arguments for Pakistani courts: citation format, structure, dates and the pre-filing checklist.</p>
+  </header>
+
+  <section class="card no-print" id="input-card">
+    <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose a Word file to check">
+      <strong>Drop a Word file here (.docx)</strong>
+      <span>or click to choose one. Plain text (.txt) also works.</span>
+      <input type="file" id="file" accept=".docx,.txt,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" class="hidden">
+    </div>
+    <div class="or">or paste the text of your brief</div>
+    <textarea id="paste" placeholder="Paste your written arguments here…" aria-label="Brief text"></textarea>
+    <div class="row">
+      <button class="primary" id="run">Check brief</button>
+      <button id="sample">Try a sample brief</button>
+      <span id="status" role="status" style="color:var(--muted);font-size:14px"></span>
+    </div>
+    <p class="privacy">Your document is checked on this device. Nothing is uploaded, stored or sent anywhere.</p>
+  </section>
+
+  <section id="report" class="hidden">
+    <div class="card">
+      <div class="row no-print" style="margin:0 0 14px;justify-content:space-between">
+        <h2 style="margin:0">Report</h2>
+        <div class="row" style="margin:0">
+          <button id="print">Print / save as PDF</button>
+          <button id="download">Download report (.txt)</button>
+          <button id="again">Check another</button>
+        </div>
+      </div>
+      <p class="verdict" id="verdict"></p>
+      <div class="summary" id="summary"></div>
+    </div>
+    <div class="card"><h2>Citations found</h2><div id="citations"></div></div>
+    <div class="card"><h2>Findings</h2><div id="findings"></div></div>
+    <div class="card"><h2>Pre-filing checklist</h2>
+      <p style="margin-top:0;color:var(--muted);font-size:14px">Items marked <span class="tag ok">Pass</span> or <span class="tag err">Fix</span> were checked automatically. The rest need your own check: tick them as you go.</p>
+      <div id="checklist"></div>
+    </div>
+  </section>
+
+  <p class="notice">This tool checks form only: citation format, structure, dates and completeness against the Brief Drafting Kit. It does not check whether an authority is correctly reported, still good law or relevant, and it is not legal advice. Always check citations against the report itself and the rules of the court you are filing in.</p>
+</div>
+
+<script>
+"use strict";
+/* ---------- Settings ---------- */
+const BRAND = "YOUR BRAND";
+document.getElementById("brand").textContent = BRAND;
+
+/* ---------- Reading .docx files (no libraries; runs offline) ---------- */
+async function inflateRaw(bytes) {
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+async function unzipEntries(buf, wanted) {
+  const dv = new DataView(buf), u8 = new Uint8Array(buf), out = {};
+  let eocd = -1;
+  for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 65557); i--) {
+    if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error("This file is not a valid .docx (zip) file.");
+  let p = dv.getUint32(eocd + 16, true);
+  const count = dv.getUint16(eocd + 10, true), dec = new TextDecoder();
+  for (let n = 0; n < count; n++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) break;
+    const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true);
+    const nlen = dv.getUint16(p + 28, true), elen = dv.getUint16(p + 30, true), clen = dv.getUint16(p + 32, true);
+    const local = dv.getUint32(p + 42, true), name = dec.decode(u8.subarray(p + 46, p + 46 + nlen));
+    if (wanted.includes(name)) {
+      const start = local + 30 + dv.getUint16(local + 26, true) + dv.getUint16(local + 28, true);
+      const data = u8.subarray(start, start + csize);
+      out[name] = dec.decode(method === 0 ? data : await inflateRaw(data));
+    }
+    p += 46 + nlen + elen + clen;
+  }
+  return out;
+}
+function paragraphsFromXml(xml, source) {
+  const doc = new DOMParser().parseFromString(xml, "application/xml");
+  const paras = [];
+  for (const p of Array.from(doc.getElementsByTagName("w:p"))) {
+    if (p.parentNode && p.parentNode.nodeName === "w:txbxContent") continue;
+    let text = "";
+    const walk = (node) => {
+      for (const c of Array.from(node.childNodes)) {
+        if (c.nodeName === "w:t") text += c.textContent;
+        else if (c.nodeName === "w:tab") text += "\t";
+        else if (c.nodeName === "w:br" || c.nodeName === "w:cr") text += " ";
+        else if (c.nodeName === "w:p") continue;
+        else if (c.childNodes && c.childNodes.length) walk(c);
+      }
+    };
+    walk(p);
+    let inTable = false;
+    for (let a = p.parentNode; a; a = a.parentNode) if (a.nodeName === "w:tc") { inTable = true; break; }
+    const style = p.getElementsByTagName("w:pStyle")[0];
+    const isHeading = !!(style && /heading|title/i.test(style.getAttribute("w:val") || ""));
+    paras.push({ text, inTable, isHeading, source });
+  }
+  return paras;
+}
+async function readDocx(file) {
+  const buf = await file.arrayBuffer();
+  const parts = await unzipEntries(buf, ["word/document.xml", "word/footnotes.xml"]);
+  if (!parts["word/document.xml"]) throw new Error("Could not find the document text inside this file. Is it a Word .docx file?");
+  let paras = paragraphsFromXml(parts["word/document.xml"], "body");
+  if (parts["word/footnotes.xml"]) paras = paras.concat(paragraphsFromXml(parts["word/footnotes.xml"], "footnote").filter(p => p.text.trim()));
+  return paras;
+}
+function paragraphsFromText(t) {
+  return t.replace(/\r\n?/g, "\n").split("\n").map(text => ({ text, inTable: /\t|\|/.test(text), isHeading: false, source: "body" }));
+}
+
+/* ---------- Rules (from the Brief Drafting Kit) ---------- */
+const REPORTERS = [
+  { id: "PLD", re: "P\\.?\\s?L\\.?\\s?D\\.?", pld: true },
+  { id: "SCMR", re: "S\\.?\\s?C\\.?\\s?M\\.?\\s?R\\.?", scOnly: true },
+  { id: "CLC", re: "C\\.?\\s?L\\.?\\s?C\\.?" },
+  { id: "YLR", re: "Y\\.?\\s?L\\.?\\s?R\\.?" },
+  { id: "MLD", re: "M\\.?\\s?L\\.?\\s?D\\.?" },
+  { id: "PCr.LJ", re: "P\\.?\\s?Cr\\.?\\s?L\\.?\\s?J\\.?" },
+  { id: "PLJ", re: "P\\.?\\s?L\\.?\\s?J\\.?" },
+  { id: "CLD", re: "C\\.?\\s?L\\.?\\s?D\\.?" },
+  { id: "PTD", re: "P\\.?\\s?T\\.?\\s?D\\.?" },
+  { id: "PLC", re: "P\\.?\\s?L\\.?\\s?C\\.?(?:\\s?\\(C\\.?S\\.?\\))?" },
+];
+const COURTS = [
+  { id: "SC", label: "Supreme Court", re: /^(S\.?\s?C\.?|Supreme\s+Court|SCP)$/i, rank: 1 },
+  { id: "Lahore", label: "Lahore High Court", re: /^(Lahore|Lah\.?|LHC|Lahore\s+High\s+Court)$/i, rank: 2 },
+  { id: "Sindh", label: "High Court of Sindh", re: /^(Sindh|Sind|SHC|High\s+Court\s+of\s+Sindh|Sindh\s+High\s+Court)$/i, rank: 2 },
+  { id: "Karachi", label: "High Court of Sindh (older volumes)", re: /^(Karachi|Kar\.?)$/i, rank: 2 },
+  { id: "Peshawar", label: "Peshawar High Court", re: /^(Peshawar|Pesh\.?|PHC|Peshawar\s+High\s+Court)$/i, rank: 2 },
+  { id: "Quetta", label: "Balochistan High Court", re: /^(Quetta|Qta\.?|Balochistan|Baluchistan|BHC|Balochistan\s+High\s+Court)$/i, rank: 2 },
+  { id: "Islamabad", label: "Islamabad High Court", re: /^(Islamabad|Isb\.?|Isl\.?|IHC|Islamabad\s+High\s+Court)$/i, rank: 2 },
+  { id: "FSC", label: "Federal Shariat Court", re: /^(F\.?\s?S\.?\s?C\.?|Federal\s+Shariat\s+Court)$/i, rank: 2 },
+];
+function matchCourt(s) {
+  const t = (s || "").trim().replace(/\s+/g, " ");
+  return COURTS.find(c => c.re.test(t)) || null;
+}
+const REP_ALT = REPORTERS.map(r => `(?:${r.re})`).join("|");
+const YEAR = "(?:19[4-9]\\d|20\\d\\d)";
+const COURT_TOKEN = "(?:[A-Z][A-Za-z&.]*(?:\\s+(?:of\\s+)?[A-Z][A-Za-z&.]*){0,3})";
+// year-first: 2016 SCMR 141 [SC]; also catches 2016 PLD SC 808 (wrong order for PLD)
+const RE_YEAR_FIRST = new RegExp(`\\b(${YEAR})\\s+(${REP_ALT})\\s+(?:(${COURT_TOKEN})\\s+)?(\\d{1,4})\\b(\\s*[\\[(]([A-Za-z .&]{2,40})[\\])])?`, "g");
+// reporter-first: PLD 2016 SC 808; also catches SCMR 2016 141 (wrong order)
+const RE_REP_FIRST = new RegExp(`(?<![A-Za-z.])(${REP_ALT})\\s+(${YEAR})\\s+(?:(${COURT_TOKEN})\\s+)?(\\d{1,4})\\b(\\s*[\\[(]([A-Za-z .&]{2,40})[\\])])?`, "g");
+function reporterOf(raw) {
+  const t = raw.replace(/\s+/g, " ").trim();
+  for (const r of REPORTERS) if (new RegExp(`^(?:${r.re})$`).test(t)) return r;
+  return null;
+}
+const PINPOINT = /\b(?:at\s+)?(?:paras?\.?|paragraphs?|p\.|pp\.|page|pages)\s*\d+/i;
+
+/* ---------- Analysis ---------- */
+function analyse(paras) {
+  const findings = [];
+  const add = (sev, cat, title, where, ctx, fix) => findings.push({ sev, cat, title, where, ctx, fix });
+  const P = paras.map((p, i) => ({ ...p, i, text: p.text.replace(/\u00a0/g, " ") }));
+  const full = P.map(p => p.text).join("\n");
+  const nonEmpty = P.filter(p => p.text.trim());
+  const where = (p) => p.source === "footnote" ? `Footnote text` : `Paragraph ${p.i + 1}`;
+
+  /* --- sections --- */
+  const SECTION_DEFS = [
+    { key: "intro", label: "Introduction", re: /^(?:[A-H1-9][.)]\s*)?introduction\b/i },
+    { key: "facts", label: "Brief Facts", re: /^(?:[A-H1-9][.)]\s*)?(?:brief\s+facts|facts|statement\s+of\s+facts|background)\b/i },
+    { key: "issues", label: "Issues for Determination", re: /^(?:[A-H1-9][.)]\s*)?(?:issues|questions)\b.*(?:determination|consideration|arise|involved)?/i },
+    { key: "args", label: "Arguments", re: /^(?:[A-H1-9][.)]\s*)?(?:arguments|submissions|grounds|legal\s+submissions)\b/i },
+    { key: "prayer", label: "Conclusion and Prayer", re: /^(?:[A-H1-9][.)]\s*)?(?:conclusion|prayer)\b/i },
+    { key: "authorities", label: "List of Authorities", re: /^(?:annex(?:ure)?\s*[:\-–]?\s*)?(?:list\s+of\s+authorities|authorities\s+relied|table\s+of\s+authorities)\b/i },
+  ];
+  const sec = {};
+  for (const p of P) {
+    const t = p.text.trim();
+    if (!t || t.length > 90 || p.inTable) continue;
+    for (const d of SECTION_DEFS) if (!sec[d.key] && d.re.test(t)) { sec[d.key] = { start: p.i, label: d.label }; break; }
+  }
+  const starts = Object.values(sec).map(s => s.start).sort((a, b) => a - b);
+  for (const k in sec) { const nxt = starts.find(s => s > sec[k].start); sec[k].end = nxt === undefined ? P.length : nxt; }
+  const inSec = (k, i) => sec[k] && i > sec[k].start && i < sec[k].end;
+  const sectionOf = (i) => Object.keys(sec).find(k => inSec(k, i)) || null;
+
+  /* --- placeholders left from the template --- */
+  const placeholderRe = /\[(?:[^\]\[]{0,60})\]|_{3,}|\bdd\.mm\.yyyy\b|\[20_+\]/gi;
+  const ph = [];
+  for (const p of P) {
+    let m; placeholderRe.lastIndex = 0;
+    while ((m = placeholderRe.exec(p.text))) {
+      const inner = m[0].replace(/^\[|\]$/g, "");
+      if (m[0].startsWith("[") && (matchCourt(inner) || /^\d+$/.test(inner) || /^(sic|emphasis\s+(added|supplied)|supra)$/i.test(inner))) continue;
+      ph.push({ p, m: m[0] });
+    }
+  }
+  if (ph.length) add("err", "Completeness", `${ph.length} template placeholder${ph.length > 1 ? "s" : ""} still in the text`, ph.slice(0, 6).map(x => where(x.p)).join(", ") + (ph.length > 6 ? " …" : ""), ph.slice(0, 6).map(x => x.m).join("   "), "Replace every placeholder with the actual details before filing.");
+
+  /* --- heading and parties --- */
+  const top = nonEmpty.slice(0, 15).map(p => p.text).join("\n");
+  const hasCourt = /\bIN\s+THE\b[^\n]*\b(COURT|TRIBUNAL)\b/i.test(top) || /\b(COURT|TRIBUNAL)\b/.test(top);
+  const hasVersus = /\b(versus|vs\.?|v\.)\b/i.test(top);
+  const hasCaseNo = /\bNo\.?\s*[\w\-\/]*\s*(?:of|\/)\s*(?:19|20)\d{2}\b/i.test(top) || /\bNo\.\s*\[?_+/.test(top);
+  const hasTitle = /\b(written\s+arguments|written\s+submissions|synopsis)\b/i.test(top);
+  const C = { court: hasCourt, parties: hasVersus, caseNo: hasCaseNo };
+  if (!hasCourt) add("err", "Heading", "No court name found in the heading", "Top of document", "", "Start with the court and station, e.g. “IN THE LAHORE HIGH COURT, LAHORE”.");
+  if (!hasCaseNo) add("warn", "Heading", "No case type and number found in the heading", "Top of document", "", "Add the case type and number, e.g. “Writ Petition No. 1234 of 2026”, or leave a space for it on a fresh filing.");
+  if (!hasVersus) add("err", "Heading", "Parties not set out (no “Versus” found)", "Top of document", "", "Set out the parties with “Versus” between them, as in the memo of parties.");
+  if (!hasTitle) add("note", "Heading", "No title such as “Written Arguments on behalf of the Petitioner”", "Top of document", "", "Add a title naming the document and the party filing it.");
+  const party = {
+    pet: /\bpetitioner/i.test(full), app: /\bappellant/i.test(full), pl: /\bplaintiff/i.test(full)
+  };
+  const designations = Object.values(party).filter(Boolean).length;
+  if (designations > 1) add("note", "Heading", "More than one party designation used (e.g. Petitioner and Appellant)", "Whole document", "", "Use one consistent designation for each side throughout.");
+
+  /* --- structure --- */
+  for (const d of SECTION_DEFS) {
+    if (!sec[d.key]) add(d.key === "authorities" || d.key === "args" || d.key === "prayer" ? "err" : "warn", "Structure", `Missing section: ${d.label}`, "Whole document", "", `Add a “${d.label}” section, as in the written-arguments template.`);
+  }
+  const order = ["intro", "facts", "issues", "args", "prayer", "authorities"].filter(k => sec[k]).map(k => sec[k].start);
+  if (order.some((v, i) => i && v < order[i - 1])) add("warn", "Structure", "Sections are out of the usual order", "Whole document", "", "Use the order: Introduction, Brief Facts, Issues, Arguments, Conclusion and Prayer, List of Authorities.");
+
+  /* --- issues --- */
+  const issueParas = sec.issues ? P.filter(p => inSec("issues", p.i) && p.text.trim()) : [];
+  const issueQs = issueParas.filter(p => /\bwhether\b/i.test(p.text) || /^\s*\(?([ivx]+|\d+|[a-h])[.)]/i.test(p.text.trim()));
+  const issues = issueQs.filter(p => !/following\s+(questions|issues)/i.test(p.text));
+  const notQuestion = issues.filter(p => !/\?\s*$/.test(p.text.trim()));
+  if (sec.issues && !issues.length) add("err", "Issues", "No issues found under “Issues for Determination”", "Issues section", "", "State each issue as a question beginning “Whether …?”.");
+  for (const p of notQuestion) add("warn", "Issues", "Issue is not stated as a question", where(p), p.text.trim().slice(0, 160), "Phrase each issue as a question, e.g. “Whether … ?”");
+  // each issue answered under its own heading
+  let issueHeadings = [];
+  if (sec.args) issueHeadings = P.filter(p => inSec("args", p.i) && p.text.trim().length < 220 && /^\s*(issue|question|ground)\s*(no\.?\s*)?\(?([ivx]+|\d+|[a-h])\)?/i.test(p.text.trim()));
+  if (issues.length && sec.args && issueHeadings.length < issues.length) add("warn", "Issues", `${issues.length} issue${issues.length > 1 ? "s" : ""} stated but only ${issueHeadings.length} answered under an “Issue (…)” heading`, "Arguments section", "", "Answer every issue under its own heading, e.g. “Issue (ii): Whether …?”.");
+
+  /* --- facts: record references --- */
+  const factParas = sec.facts ? P.filter(p => inSec("facts", p.i) && p.text.trim().length > 60 && !p.inTable) : [];
+  const recRe = /\b(annex(?:ure)?[\s\-–]*[A-Z0-9]+|p\.\s*\d+|pp\.\s*\d+|page\s+\d+|record|exh(?:ibit)?\.?\s*[A-Z0-9]+|mark[\s\-–]*[A-Z])/i;
+  const noRec = factParas.filter(p => !recRe.test(p.text));
+  if (noRec.length) add("warn", "Record", `${noRec.length} paragraph${noRec.length > 1 ? "s" : ""} of facts with no reference to the record`, noRec.slice(0, 8).map(where).join(", ") + (noRec.length > 8 ? " …" : ""), noRec[0].text.trim().slice(0, 140) + (noRec[0].text.length > 140 ? "…" : ""), "Give a page reference for every fact relied on, e.g. “(Annex-A, p. 12)”.");
+
+  /* --- annexures --- */
+  const annexRe = /\bannex(?:ure)?[\s\-–]*([A-Z])\b/g;
+  const annexes = new Set();
+  let am; while ((am = annexRe.exec(full))) annexes.add(am[1]);
+  if (annexes.size) {
+    const letters = [...annexes].sort();
+    const last = letters[letters.length - 1].charCodeAt(0);
+    const gaps = [];
+    for (let c = 65; c < last; c++) if (!annexes.has(String.fromCharCode(c))) gaps.push(String.fromCharCode(c));
+    if (gaps.length) add("note", "Annexures", `Annexure${gaps.length > 1 ? "s" : ""} ${gaps.map(g => "Annex-" + g).join(", ")} never referred to`, "Whole document", "Referred to: " + letters.map(l => "Annex-" + l).join(", "), "Check every annexure is marked and referred to in the text, in order.");
+  }
+
+  /* --- citations --- */
+  const cites = [];
+  const seenSpans = [];
+  const ctxAround = (t, s, e) => (s > 50 ? "…" : "") + t.slice(Math.max(0, s - 50), s) + "<<" + t.slice(s, e) + ">>" + t.slice(e, e + 60) + (e + 60 < t.length ? "…" : "");
+  for (const p of P) {
+    if (!p.text.trim()) continue;
+    for (const [re, kind] of [[RE_REP_FIRST, "rep"], [RE_YEAR_FIRST, "year"]]) {
+      re.lastIndex = 0; let m;
+      while ((m = re.exec(p.text))) {
+        const s = m.index, e = s + m[0].length;
+        if (seenSpans.some(x => x.p === p.i && s < x.e && e > x.s)) continue;
+        seenSpans.push({ p: p.i, s, e });
+        const [repRaw, year] = kind === "rep" ? [m[1], m[2]] : [m[2], m[1]];
+        const courtRaw = m[3] || "", page = m[4], bracketRaw = m[5] || "", bracketCourt = m[6] || "";
+        const rep = reporterOf(repRaw);
+        if (!rep) continue;
+        cites.push({ p, s, e, raw: m[0].trim(), kind, rep, repRaw: repRaw.trim(), year: +year, courtRaw: courtRaw.trim(), page, bracketRaw: bracketRaw.trim(), bracketCourt: bracketCourt.trim() });
+      }
+    }
+  }
+  cites.sort((a, b) => a.p.i - b.p.i || a.s - b.s);
+  const thisYear = new Date().getFullYear();
+  const citeRows = [];
+  for (const c of cites) {
+    const problems = []; let fixed = null; let sev = "ok";
+    const bump = (s) => { const r = { ok: 0, note: 1, warn: 2, err: 3 }; if (r[s] > r[sev]) sev = s; };
+    const dotted = c.repRaw.replace(/\s/g, "") !== c.rep.id && c.rep.id !== "PLC";
+    if (dotted) { problems.push(`Write the reporter as “${c.rep.id}”, not “${c.repRaw}”.`); bump("warn"); }
+    if (c.year > thisYear + 1) { problems.push(`Year ${c.year} is in the future.`); bump("err"); }
+    let court = null;
+    if (c.rep.pld) {
+      court = matchCourt(c.courtRaw);
+      if (c.kind === "year") { problems.push("PLD citations put the reporter first: PLD, year, court, page."); bump("err"); }
+      if (!c.courtRaw) { problems.push("PLD citations must name the court, e.g. PLD 2016 SC 808."); bump("err"); }
+      else if (!court) { problems.push(`“${c.courtRaw}” is not a recognised PLD court abbreviation. Use the abbreviation printed in the volume.`); bump("warn"); }
+      else if (court.id !== c.courtRaw) { problems.push(`Use the reporter's court abbreviation “${court.id}”, not “${c.courtRaw}”.`); bump("warn"); }
+      if (c.bracketRaw) { problems.push("PLD citations already name the court: no bracket needed."); bump("note"); }
+      fixed = `PLD ${c.year} ${court ? court.id : (c.courtRaw || "[Court]")} ${c.page}`;
+    } else {
+      if (c.kind === "rep") { problems.push(`${c.rep.id} citations put the year first: year, reporter, page.`); bump("err"); }
+      if (c.courtRaw) {
+        const ct = matchCourt(c.courtRaw);
+        if (ct) { court = ct; problems.push(`The court goes in brackets after the page: [${ct.id === "Karachi" ? "Sindh" : ct.id}].`); bump("warn"); }
+        else { problems.push(`Unexpected words “${c.courtRaw}” inside the citation.`); bump("warn"); }
+      }
+      const bc = c.bracketCourt ? matchCourt(c.bracketCourt) : null;
+      if (bc) court = bc;
+      if (c.rep.scOnly) {
+        court = COURTS[0];
+        if (c.bracketRaw) { problems.push("SCMR reports only the Supreme Court: no court bracket needed."); bump("note"); }
+        fixed = `${c.year} ${c.rep.id} ${c.page}`;
+      } else {
+        if (!court) { problems.push("Add the court in square brackets so the reader knows the weight of the authority, e.g. [Lahore]."); bump("warn"); }
+        else if (c.bracketRaw && c.bracketRaw.startsWith("(")) { problems.push("Use square brackets for the court, not round brackets."); bump("note"); }
+        else if (c.bracketCourt && bc && c.bracketCourt !== bc.id && !(bc.id === "Karachi")) { problems.push(`Write the court as [${bc.id}].`); bump("note"); }
+        fixed = `${c.year} ${c.rep.id} ${c.page}` + (court ? ` [${court.id === "Karachi" ? "Sindh" : court.id}]` : " [Court]");
+      }
+    }
+    c.court = court; c.key = `${c.rep.id}|${c.year}|${c.page}`; c.fixed = fixed;
+    const secK = sectionOf(c.p.i);
+    c.section = secK;
+    const inAuthList = secK === "authorities" || c.p.inTable;
+    // pinpoint
+    const after = c.p.text.slice(c.e, c.e + 90).split(/[;(]|\.\s+[A-Z]|\b(?:19|20)\d{2}\b/)[0].slice(0, 45);
+    let before = c.p.text.slice(Math.max(0, c.s - 140), c.s);
+    let sentEnd = -1, sm; const sre = /(?<!\b(?:v|vs|Vs|No|p|pp|para|Ltd|Co|Pvt|Mr|Mst|Dr|St|Govt))\.\s+(?=[A-Z])/g;
+    while ((sm = sre.exec(before))) sentEnd = sm.index;
+    const cut = Math.max(before.lastIndexOf(")"), before.lastIndexOf(";"), sentEnd);
+    if (cut >= 0) before = before.slice(cut + 1);
+    if (!inAuthList) {
+      if (!PINPOINT.test(after)) { problems.push("No pinpoint: add the para or page relied on, e.g. “, at para 12”."); bump("warn"); }
+      if (!/\bv(?:s|\.|ersus)?\.?\s/i.test(before) && !/\bv\.?\s/.test(before)) { problems.push("No case name before the citation: give the first-named party on each side."); bump("note"); }
+    }
+    c.problems = problems; c.sev = sev;
+    citeRows.push(c);
+  }
+  // repeated full citations → supra
+  const firstSeen = {};
+  for (const c of citeRows) {
+    if (c.section === "authorities" || c.p.inTable) continue;
+    if (firstSeen[c.key] !== undefined) {
+      c.problems.push("Already cited in full: use the short form “(supra), at para …”.");
+      if (c.sev === "ok") c.sev = "note";
+    } else firstSeen[c.key] = c;
+  }
+  // list of authorities completeness
+  if (sec.authorities) {
+    const listed = new Set(citeRows.filter(c => c.section === "authorities" || (c.p.inTable && c.p.i > sec.authorities.start)).map(c => c.key));
+    const missing = Object.values(firstSeen).filter(c => !listed.has(c.key));
+    if (missing.length) add("warn", "Authorities", `${missing.length} case${missing.length > 1 ? "s" : ""} cited in the text but not in the List of Authorities`, "List of Authorities", missing.slice(0, 8).map(c => c.fixed).join("; "), "Add every authority relied on to the List of Authorities.");
+  }
+  // binding before persuasive (within each issue block)
+  if (sec.args) {
+    const blocks = [];
+    let cur = [];
+    const headIdx = new Set(issueHeadings.map(p => p.i));
+    for (const c of citeRows.filter(c => c.section === "args")) {
+      if ([...headIdx].some(h => h <= c.p.i && (!cur.length || h > cur[cur.length - 1].p.i))) { if (cur.length) blocks.push(cur); cur = []; }
+      cur.push(c);
+    }
+    if (cur.length) blocks.push(cur);
+    for (const b of blocks) {
+      const firstHC = b.findIndex(c => c.court && c.court.rank === 2);
+      const laterSC = b.findIndex((c, i) => i > firstHC && c.court && c.court.rank === 1);
+      if (firstHC >= 0 && laterSC > firstHC) { add("note", "Authorities", "High Court authority cited before a Supreme Court authority on the same issue", where(b[laterSC].p), `${b[firstHC].fixed} … then ${b[laterSC].fixed}`, "Place binding authorities before persuasive ones."); }
+    }
+  }
+  for (const c of citeRows) {
+    if (c.problems.length && (c.sev === "err" || c.sev === "warn")) {
+      add(c.sev, "Citations", `Citation format: ${c.raw}`, where(c.p), ctxAround(c.p.text, c.s, c.e), c.problems.join(" ") + (c.fixed && c.fixed !== c.raw ? ` Suggested: ${c.fixed}` : ""));
+    }
+  }
+
+  /* --- unreported judgments --- */
+  const unrep = /\b(?:Writ\s+Petition|W\.?P\.?|Civil\s+Petition|C\.?P\.?|Criminal\s+Appeal|Civil\s+Appeal|R\.?F\.?A\.?|C\.?R\.?|Crl\.?\s*\w+\.?)\s+No\.?\s*\d+[\w\-\/]*\s+of\s+(?:19|20)\d{2}/gi;
+  for (const p of P) {
+    if (sectionOf(p.i) === null && p.i < 15) continue;
+    let m; unrep.lastIndex = 0;
+    while ((m = unrep.exec(p.text))) {
+      const tail = p.text.slice(m.index + m[0].length, m.index + m[0].length + 120);
+      if (/\b(unreported|decided\s+on|dated)\b/i.test(p.text.slice(Math.max(0, m.index - 60), m.index + m[0].length + 120)) && !/decided\s+on\s+\d{2}\.\d{2}\.\d{4}/i.test(tail)) {
+        add("note", "Citations", "Unreported judgment: give court and date of decision", where(p), ctxAround(p.text, m.index, m.index + m[0].length), "Cite as: Case No. … of 20.., [Court], decided on dd.mm.yyyy, and attach a certified or downloaded copy.");
+      }
+    }
+  }
+
+  /* --- dates --- */
+  const MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec";
+  const monIdx = (m) => ["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"].indexOf(m.slice(0,3).toLowerCase()) + 1;
+  const pad = (n) => String(n).padStart(2, "0");
+  const dateRes = [
+    { re: /\b(\d{1,2})[\/\-](\d{1,2})[\/\-]((?:19|20)\d{2}|\d{2})\b/g, f: m => [m[1], m[2], m[3]] },
+    { re: /\b(\d{1,2})\.(\d{1,2})\.(\d{2}|\d{4})\b/g, f: m => [m[1], m[2], m[3]], onlyIfBad: true },
+    { re: new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?(${MONTHS})\\.?,?\\s+((?:19|20)\\d{2})\\b`, "gi"), f: m => [m[1], monIdx(m[2]), m[3]] },
+    { re: new RegExp(`\\b(${MONTHS})\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?,?\\s+((?:19|20)\\d{2})\\b`, "gi"), f: m => [m[2], monIdx(m[1]), m[3]] },
+  ];
+  const badDates = [];
+  for (const p of P) {
+    for (const d of dateRes) {
+      d.re.lastIndex = 0; let m;
+      while ((m = d.re.exec(p.text))) {
+        let [dd, mm, yy] = d.f(m).map(String);
+        if (+mm > 12 || +dd > 31 || +mm < 1 || +dd < 1) continue;
+        if (yy.length === 2) yy = (+yy > 40 ? "19" : "20") + yy;
+        const good = `${pad(dd)}.${pad(mm)}.${yy}`;
+        if (d.onlyIfBad && m[0] === good) continue;
+        badDates.push({ p, raw: m[0], good });
+      }
+    }
+  }
+  if (badDates.length) add("warn", "Dates", `${badDates.length} date${badDates.length > 1 ? "s" : ""} not in dd.mm.yyyy format`, [...new Set(badDates.slice(0, 8).map(d => where(d.p)))].join(", ") + (badDates.length > 8 ? " …" : ""), badDates.slice(0, 6).map(d => `${d.raw} → ${d.good}`).join("   "), "Write dates as dd.mm.yyyy, as Pakistani courts do.");
+
+  /* --- abbreviations and style --- */
+  const ABBR = { CPC: "Code of Civil Procedure, 1908", "Cr.P.C.": "Code of Criminal Procedure, 1898", CrPC: "Code of Criminal Procedure, 1898", PPC: "Pakistan Penal Code, 1860", QSO: "Qanun-e-Shahadat Order, 1984", NAO: "National Accountability Ordinance, 1999" };
+  for (const [ab, longName] of Object.entries(ABBR)) {
+    const esc = ab.replace(/\./g, "\\.");
+    const useRe = new RegExp(`(?<![A-Za-z.])${esc}(?![A-Za-z])`, "g");
+    const defRe = new RegExp(`\\(\\s*["“']?${esc}["”']?\\s*\\)`);
+    const firstUse = full.search(useRe);
+    if (firstUse < 0) continue;
+    const defAt = full.search(defRe);
+    if (defAt < 0 || defAt > firstUse + ab.length + 5) {
+      add("note", "Style", `Abbreviation “${ab}” used without being defined first`, "Whole document", "", `Define it on first use: ${longName} (“${ab}”).`);
+    }
+  }
+  const vsHits = P.filter(p => !(p.i < 15 && /^\s*(versus|vs\.?)\s*$/i.test(p.text)) && /\b[A-Za-z][\w.,&' ]{1,40}\s+(?:Vs\.?|vs\.?|VS\.?)\s+[A-Z]/.test(p.text));
+  if (vsHits.length) add("note", "Style", "Case names use “Vs.” instead of “v.”", vsHits.slice(0, 6).map(where).join(", "), "", "In case names, write “v.”: Mustafa Impex v. Government of Pakistan.");
+
+  /* --- prayer and signature --- */
+  const tail = nonEmpty.slice(-40).map(p => p.text).join("\n");
+  const hasPrayer = /\b(prayed|prayer|pray)\b/i.test(full);
+  const hasAdvocate = /\bAdvocate\b/i.test(tail) || /\bCounsel\b/i.test(tail);
+  const hasEnrol = /\benrol(?:l)?ment\b|\bLicen[cs]e\s+No\b/i.test(full);
+  const hasPlaceDate = /\b\d{2}\.\d{2}\.\d{4}\b/.test(tail);
+  if (!hasPrayer) add("err", "Prayer", "No prayer found", "Conclusion", "", "End with the specific relief sought: “It is respectfully prayed that this Honourable Court may be pleased to …”.");
+  if (!hasAdvocate) add("warn", "Signature", "No counsel signature block found", "End of document", "", "Sign off with counsel's name and designation, e.g. Advocate High Court.");
+  if (!hasEnrol) add("warn", "Signature", "No enrolment number found", "End of document", "", "Add counsel's enrolment number and contact details under the signature.");
+
+  /* --- checklist --- */
+  const sevOf = (cat) => findings.filter(f => f.cat === cat);
+  const st = (ok) => ok ? "pass" : "fix";
+  const citeIssues = citeRows.filter(c => c.problems.some(x => /pinpoint/i.test(x)));
+  const checklist = [
+    { group: "1. Heading and parties", items: [
+      ["Correct court name and station", hasCourt ? "pass" : "fix"],
+      ["Correct case type and number (or space left for it on fresh filing)", hasCaseNo ? "pass" : "fix"],
+      ["Party names, descriptions and addresses match the memo of parties exactly", "manual"],
+      ["Party designations (Petitioner/Respondent, Appellant/Respondent) used consistently", designations > 1 ? "fix" : "pass"],
+    ]},
+    { group: "2. Jurisdiction and limitation", items: [
+      ["The court has territorial and pecuniary jurisdiction", "manual"],
+      ["The remedy chosen is the correct one (appeal, revision or writ)", "manual"],
+      ["Limitation computed and noted, with the date the time began to run", /\blimitation\b/i.test(full) ? "manual" : "fix"],
+      ["If late: application for condonation of delay attached, with reasons for every day of delay", "manual"],
+    ]},
+    { group: "3. Content", items: [
+      ["Every issue is stated as a question", sec.issues ? st(issues.length && !notQuestion.length) : "fix"],
+      ["Every issue is answered under its own heading", issues.length ? st(issueHeadings.length >= issues.length) : "fix"],
+      ["Every fact relied on has a page reference to the record", sec.facts ? st(!noRec.length) : "fix"],
+      ["The prayer matches the relief actually available from this court", hasPrayer ? "manual" : "fix"],
+      ["Opposing arguments are anticipated and answered", /\b(other\s+side|learned\s+counsel\s+for\s+the|contention\s+of\s+the|answer\s+to|distinguish)/i.test(full) ? "manual" : "fix"],
+    ]},
+    { group: "4. Authorities", items: [
+      ["Every citation checked against the report itself, not only a digest or headnote", "manual"],
+      ["Every case checked for being overruled or departed from", "manual"],
+      ["Pinpoint (para or page) given for every case", citeRows.length ? st(!citeIssues.length) : "manual"],
+      ["Binding authorities placed before persuasive ones", sevOf("Authorities").some(f => /before a Supreme/.test(f.title)) ? "fix" : (citeRows.length ? "pass" : "manual")],
+      ["Copies of the judgments relied on attached or ready to hand up", "manual"],
+      ["List of Authorities attached", sec.authorities ? (sevOf("Authorities").some(f => /not in the List/.test(f.title)) ? "fix" : "pass") : "fix"],
+    ]},
+    { group: "5. Annexures and documents", items: [
+      ["Certified copies of the impugned order or judgment attached", "manual"],
+      ["Every annexure marked (Annex-A, Annex-B ...) and referred to in the text", annexes.size ? (sevOf("Annexures").length ? "fix" : "pass") : "manual"],
+      ["Index prepared and pages numbered", "manual"],
+      ["Power of attorney (Wakalatnama) signed and attached", "manual"],
+      ["Affidavits sworn and attested where required", "manual"],
+      ["Court fee affixed where required", "manual"],
+    ]},
+    { group: "6. Final checks", items: [
+      ["Signed by counsel, with name, enrolment number and contact details", st(hasAdvocate && hasEnrol)],
+      ["Spelling of names, dates and amounts checked against the record", badDates.length ? "fix" : "manual"],
+      ["Required number of copies prepared", "manual"],
+      ["Advance copy served on the other side where required", "manual"],
+    ]},
+  ];
+
+  const rank = { err: 0, warn: 1, note: 2 };
+  findings.sort((a, b) => rank[a.sev] - rank[b.sev]);
+  return { findings, citeRows, checklist, stats: { paras: nonEmpty.length, words: full.split(/\s+/).filter(Boolean).length, sections: Object.keys(sec).length } };
+}
+
+/* ---------- Rendering ---------- */
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const ctxHtml = (s) => esc(s).replace(/&lt;&lt;(.*?)&gt;&gt;/, "<mark>$1</mark>");
+const SEV_LABEL = { err: "Must fix", warn: "Should fix", note: "Consider", ok: "OK" };
+let lastResult = null, lastName = "";
+
+function render(res, name) {
+  lastResult = res; lastName = name;
+  const n = (s) => res.findings.filter(f => f.sev === s).length;
+  const autoItems = res.checklist.flatMap(g => g.items).filter(i => i[1] !== "manual");
+  const passed = autoItems.filter(i => i[1] === "pass").length;
+  $("verdict").innerHTML = n("err")
+    ? `<span class="tag err">Not ready</span> ${esc(name)}: fix the ${n("err")} item${n("err") > 1 ? "s" : ""} marked “Must fix” before filing.`
+    : n("warn") ? `<span class="tag warn">Nearly ready</span> ${esc(name)}: no blocking problems, but ${n("warn")} item${n("warn") > 1 ? "s" : ""} should be fixed.`
+    : `<span class="tag ok">Ready for your final check</span> ${esc(name)}: no format problems found. Complete the manual checklist items below.`;
+  $("summary").innerHTML = [
+    ["err", n("err"), "Must fix"], ["warn", n("warn"), "Should fix"], ["note", n("note"), "Consider"],
+    ["ok", `${passed}/${autoItems.length}`, "Automatic checks passed"], ["", res.citeRows.length, "Citations found"],
+  ].map(([c, v, l]) => `<div class="tile ${c}"><b>${v}</b><small>${l}</small></div>`).join("");
+
+  $("citations").innerHTML = res.citeRows.length ? `<div class="tbl-wrap"><table><thead><tr><th>As written</th><th>Status</th><th>Suggested form</th><th>Where</th></tr></thead><tbody>${
+    res.citeRows.map(c => `<tr><td><code>${esc(c.raw)}</code></td><td><span class="tag ${c.sev}">${SEV_LABEL[c.sev]}</span>${c.problems.length ? `<div style="font-size:13px;margin-top:4px">${esc(c.problems.join(" "))}</div>` : ""}</td><td><code>${esc(c.fixed || "")}</code></td><td>${c.p.source === "footnote" ? "Footnote" : "Para " + (c.p.i + 1)}${c.section === "authorities" ? " (List)" : ""}</td></tr>`).join("")
+  }</tbody></table></div>` : `<p class="empty">No reported citations (PLD, SCMR, CLC, YLR, MLD, PCr.LJ, PLJ, CLD, PTD, PLC) were found.</p>`;
+
+  const cats = [...new Set(res.findings.map(f => f.cat))];
+  $("findings").innerHTML = res.findings.length ? cats.map(cat => `<h3>${esc(cat)}</h3>` + res.findings.filter(f => f.cat === cat).map(f => `
+    <div class="finding ${f.sev}"><div class="t"><span class="tag ${f.sev}">${SEV_LABEL[f.sev]}</span>${esc(f.title)}</div>
+    <div class="where">${esc(f.where)}</div>${f.ctx ? `<div class="ctx">${ctxHtml(f.ctx)}</div>` : ""}${f.fix ? `<div class="fix">${esc(f.fix)}</div>` : ""}</div>`).join("")).join("")
+    : `<p class="empty">No problems found.</p>`;
+
+  $("checklist").innerHTML = res.checklist.map(g => `<h3>${esc(g.group)}</h3>` + g.items.map(([t, s], k) => {
+    const id = "ck-" + g.group.slice(0, 1) + "-" + k;
+    const tag = s === "pass" ? `<span class="tag ok">Pass</span>` : s === "fix" ? `<span class="tag err">Fix</span>` : `<span class="tag note">Check</span>`;
+    return `<label class="check" for="${id}"><input type="checkbox" id="${id}" ${s === "pass" ? "checked" : ""}><span class="st">${tag}</span><span>${esc(t)}</span></label>`;
+  }).join("")).join("");
+
+  $("input-card").classList.add("hidden");
+  $("report").classList.remove("hidden");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function reportText(res, name) {
+  const L = [];
+  L.push(`${BRAND} · Brief Checker report`, `Document: ${name}`, `Checked: ${new Date().toLocaleString("en-GB")}`, "");
+  const n = (s) => res.findings.filter(f => f.sev === s).length;
+  L.push(`Must fix: ${n("err")}   Should fix: ${n("warn")}   Consider: ${n("note")}   Citations found: ${res.citeRows.length}`, "");
+  L.push("CITATIONS", "---------");
+  for (const c of res.citeRows) L.push(`[${SEV_LABEL[c.sev]}] ${c.raw}  →  ${c.fixed || ""}${c.problems.length ? "\n    " + c.problems.join(" ") : ""}`);
+  if (!res.citeRows.length) L.push("None found.");
+  L.push("", "FINDINGS", "--------");
+  for (const f of res.findings) L.push(`[${SEV_LABEL[f.sev]}] ${f.cat}: ${f.title}`, `    Where: ${f.where}`, ...(f.ctx ? [`    Text: ${f.ctx.replace(/<<|>>/g, "")}`] : []), ...(f.fix ? [`    Fix: ${f.fix}`] : []));
+  if (!res.findings.length) L.push("No problems found.");
+  L.push("", "PRE-FILING CHECKLIST", "--------------------");
+  for (const g of res.checklist) { L.push(g.group); for (const [t, s] of g.items) L.push(`  [${s === "pass" ? "PASS" : s === "fix" ? "FIX " : "    "}] ${t}`); }
+  L.push("", "This report checks form only. It does not check whether an authority is correct, still good law or relevant, and it is not legal advice.");
+  return L.join("\n");
+}
+
+/* ---------- Sample brief (deliberately contains mistakes) ---------- */
+const SAMPLE = `IN THE LAHORE HIGH COURT, LAHORE
+Writ Petition No. 4512 of 2026
+ABC Traders (Private) Limited, through its Chief Executive, 12-Mall Road, Lahore ...Petitioner
+Versus
+Province of Punjab through Secretary Excise and Taxation, Lahore ...Respondent
+WRITTEN ARGUMENTS ON BEHALF OF THE PETITIONER
+Respectfully Sheweth:
+A. Introduction
+1. These written arguments are submitted on behalf of the Petitioner in the constitutional petition arising out of the order dated 12/03/2026 passed by the Excise and Taxation Officer, Lahore.
+2. In short, the Petitioner's case is that the impugned order was passed without notice and is void.
+B. Brief Facts
+3. The Petitioner is a company engaged in the trade of textiles and has paid its taxes regularly since 2015 (Annex-A, p. 4).
+4. On 5th March 2026 the Respondent issued a demand without any prior show-cause notice and without hearing the Petitioner at all.
+5. The Petitioner's representation was dismissed by the impugned order (Annex-C, p. 11).
+C. Issues for Determination
+6. The following questions arise for determination:
+(i) Whether the impugned order was passed in violation of the right to be heard under Article 10A of the Constitution?
+(ii) Whether the Respondent had jurisdiction to raise the demand.
+D. Arguments
+Issue (i): Whether the impugned order violates Article 10A?
+7. Proposition. An order passed without hearing the person affected is void.
+8. Authority. The principle was applied in 2018 CLC 664 and then affirmed in Mustafa Impex, Karachi v. Government of Pakistan (PLD 2016 SC 808), at para 12. See also 2016 S.C.M.R. 141.
+9. The CPC does not apply to these proceedings, but the principle of natural justice does.
+10. Answer to the other side. The learned counsel for the Respondent relies on PLD 2021 Isl. 169, which is distinguishable on facts.
+E. Conclusion and Prayer
+11. In view of the above, it is respectfully prayed that this Honourable Court may be pleased to set aside the impugned order dated 12.03.2026.
+Lahore, [dd.mm.yyyy]
+ABC Traders (Private) Limited
+Through
+Counsel for the Petitioner
+Advocate High Court
+Annex: List of Authorities
+1\tMustafa Impex, Karachi v. Government of Pakistan\tPLD 2016 SC 808\tpara 12\t(i)
+2\tArticle 10A, Constitution\t—\t—\t(i)`;
+
+/* ---------- Wiring ---------- */
+function runText(text, name) {
+  if (!text.trim()) { $("status").textContent = "Add a file or paste some text first."; return; }
+  render(analyse(paragraphsFromText(text)), name);
+}
+async function runFile(file) {
+  $("status").textContent = "Reading " + file.name + "…";
+  try {
+    let paras;
+    if (/\.docx$/i.test(file.name)) paras = await readDocx(file);
+    else if (/\.txt$/i.test(file.name) || file.type === "text/plain") paras = paragraphsFromText(await file.text());
+    else throw new Error("Please use a Word .docx file (or .txt). For an old .doc or a PDF, open it in Word and save it as .docx first.");
+    if (!paras.some(p => p.text.trim())) throw new Error("No text found in this file.");
+    $("status").textContent = "";
+    render(analyse(paras), file.name);
+  } catch (e) { $("status").textContent = e.message; }
+}
+const drop = $("drop"), fileIn = $("file");
+drop.addEventListener("click", () => fileIn.click());
+drop.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileIn.click(); } });
+fileIn.addEventListener("change", () => fileIn.files[0] && runFile(fileIn.files[0]));
+["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", (e) => { const f = e.dataTransfer.files[0]; if (f) runFile(f); });
+$("run").addEventListener("click", () => runText($("paste").value, "Pasted text"));
+$("sample").addEventListener("click", () => { $("paste").value = SAMPLE; runText(SAMPLE, "Sample brief"); });
+$("again").addEventListener("click", () => { $("report").classList.add("hidden"); $("input-card").classList.remove("hidden"); fileIn.value = ""; $("status").textContent = ""; });
+$("print").addEventListener("click", () => window.print());
+$("download").addEventListener("click", () => {
+  if (!lastResult) return;
+  const blob = new Blob([reportText(lastResult, lastName)], { type: "text/plain" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "brief-check-" + lastName.replace(/\.[^.]+$/, "").replace(/[^\w\-]+/g, "-").slice(0, 40) + ".txt";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+window.BriefChecker = { analyse, paragraphsFromText, readDocx };
+</script>
+</body>
+</html>
