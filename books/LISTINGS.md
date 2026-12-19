@@ -20,7 +20,7 @@ Rebuild any product with `python3 books/<script>.py`. Outputs go to `books/out/`
 - **Price:** $7.99–8.99
 
 ## 2. My Ramadan & Eid Activity Book: `ramadan_activity.py`
-- **Format:** paperback 8.5 × 11 in, 36 pages
+- **Format:** paperback 8.5 × 11 in, 37 pages
 - **Title:** My Ramadan & Eid Activity Book
 - **Subtitle:** Colouring, Mazes, Word Search, Dot-to-Dot and a 30-Day Good Deeds Tracker for Muslim Kids Ages 5–9
 - **Description:** A month of fun, kindness and colour. Children colour mosques and lanterns, solve mazes and word searches, connect the dots, track 30 days of good deeds, plan their Eid day, and make a cut-out Eid card to give away. Answers included.

@@ -234,14 +234,11 @@ def dot_to_dot(path_pts, title):
 
 
 def dome_points():
-    """Outline of a mosque with a dome, as a dot-to-dot."""
-    pts = [(120, 650), (120, 430)]
-    for k in range(13):                      # dome as a half-ellipse with a point on top
-        a = math.pi - math.pi * k / 12
-        pts.append((300 + 170 * math.cos(a), 430 - 230 * math.sin(a) ** 1.3))
-    pts.insert(2 + 6, (300, 170))            # tip of the dome
-    pts += [(480, 430), (480, 650)]
-    return pts
+    """Outline of a mosque with an onion dome and an arched door, as a dot-to-dot."""
+    left = [(150, 440), (118, 405), (110, 360), (118, 315), (145, 270), (185, 232), (230, 200), (270, 175)]
+    right = [(600 - x, y) for x, y in reversed(left)]
+    return [(150, 660)] + left + [(300, 140)] + right + [
+        (450, 660), (350, 660), (350, 575), (300, 530), (250, 575), (250, 660)]
 
 
 def star_points():
@@ -277,6 +274,9 @@ def build():
         page('<div style="margin-top:2.4in"><div style="font-size:42pt;font-weight:700;line-height:1.1">My Ramadan<br>&amp; Eid Activity Book</div>'
              '<p style="font-size:18pt">Colouring · Mazes · Word Search · Dot-to-Dot · Trackers</p><p style="font-size:15pt">Ages 5–9</p></div>', "center nonum"),
         page('<div style="margin-top:3in;font-size:20pt">This book belongs to:<div style="border-bottom:2px solid #000;width:5in;height:.8in;margin:auto"></div></div>', "center nonum"),
+        page(f'<div style="position:absolute;bottom:0;font-size:10pt;line-height:1.6">My Ramadan &amp; Eid Activity Book<br>© {AUTHOR}. All rights reserved.<br>'
+             'No part of this book may be reproduced without written permission, except that parents and teachers may copy pages for use with their own children or class.<br>'
+             'Answers to the word searches are at the back of the book.<br>First edition.</div>', "nonum"),
     ]
     # tracker
     header = "<tr><th>Day</th>" + "".join(f"<th style='font-size:8.5pt'>{d}</th>" for d in GOOD_DEEDS) + "</tr>"
